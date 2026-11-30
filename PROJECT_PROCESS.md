@@ -9,7 +9,7 @@ Demonstrate a backend feature a small HR team could commission: a documented API
 1. Defined an employee record with first name, last name, unique email, department, job title, and optional salary.
 2. Added Spring Boot REST endpoints for create, read, update, delete, and name/department search.
 3. Added Bean Validation for required fields, email format, text limits, and non-negative salary. Duplicate emails return HTTP 409; missing IDs return HTTP 404.
-4. Added JPA persistence with an in-memory H2 database and two synthetic demo records.
+4. Added PostgreSQL persistence using a dedicated local database and app role. Application data survives restarts; automated tests use isolated in-memory H2.
 5. Added Swagger/OpenAPI documentation at `/docs`.
 6. Added integration tests for invalid and valid creation and missing-record behavior.
 7. Added setup, example requests, endpoint list, and project scope to the README.
@@ -32,10 +32,21 @@ Demonstrate a backend feature a small HR team could commission: a documented API
 
 ## Security and data choices
 
-- All employee names and emails in tests, examples, and startup data are synthetic; `.test` addresses are reserved examples.
-- No credentials or personal contact details are stored in the project.
-- Authentication and production database configuration are explicitly out of scope for this demonstration.
+- All employee names and email addresses in tests and starter records are synthetic `.test` examples.
+- Database passwords are generated locally and kept only in Git-ignored `.env` files.
+- The PostgreSQL development cluster listens on loopback only at port 5433.
+- Automated tests use a separate in-memory H2 database; test runs do not connect to or clear the persistent PostgreSQL database.
+- No personal data was sent to external services.
+
+## PostgreSQL persistence
+
+- Installed PostgreSQL 18.7 from EnterpriseDB?s official distribution and verified its SHA-256 against the Windows package catalog.
+- Created a workspace-owned PostgreSQL cluster with separate `employee_management` database and `employee_app` role.
+- Records survive API restarts. Startup data is seeded only if the database is empty.
+- Verified persistence by creating a synthetic record, restarting the API, confirming the record remained, and deleting the verification record. The database retains two synthetic starter employees.
+- Employee search query casts optional filters as text so PostgreSQL handles missing filters correctly.
+- Backend verification: `mvn test` passed (2 tests); PostgreSQL restart check passed.
 
 ## GitHub status
 
-The project is isolated in its own local Git repository folder. No GitHub remote is configured and no code has been uploaded yet.
+The local repository is ready to sync. No credential or database data is part of the Git changes.
