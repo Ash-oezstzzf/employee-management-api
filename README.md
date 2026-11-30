@@ -6,6 +6,7 @@ A sample Spring Boot REST API for a small HR team to maintain employee records. 
 
 - Java 17+
 - Maven 3.9+
+- PostgreSQL 16+
 
 ## Run the API
 
@@ -42,4 +43,4 @@ Endpoints: `GET /api/employees`, `GET /api/employees/{id}`, `POST /api/employees
 mvn test
 ```
 
-The demo uses an in-memory H2 database and seeds two synthetic sample employees on startup. Authentication and production database configuration are intentionally outside this demo's scope.
+The API connects to PostgreSQL on `localhost:5433`, using the `employee_management` database and `employee_app` role. The development cluster listens on loopback only. Create those locally before the first run, then place `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` in an untracked `.env` file in the project root. On the development machine used for this portfolio, start the prepared local database from the workspace root with `powershell -ExecutionPolicy Bypass -File .tools/start-portfolio-postgres.ps1`. The API seeds two synthetic sample employees only when the database is empty; later launches keep changes. Automated tests use a separate temporary in-memory H2 database. Authentication and production database configuration are intentionally outside this demo's scope.

@@ -7,3 +7,9 @@ frontend/.angular/
 *.iml
 .env
 *.log
+
+# Local database artifacts
+/data/*.mv.db
+/data/*.trace.db
+/data/*.lock.db
+/data/*.temp.db
