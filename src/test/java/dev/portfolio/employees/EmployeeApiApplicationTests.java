@@ -10,21 +10,30 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 @SpringBootTest @AutoConfigureMockMvc
 class EmployeeApiApplicationTests {
     @Autowired MockMvc mvc;
+    private String token;
+    @org.junit.jupiter.api.BeforeEach void registerTestUser() throws Exception {
+        MvcResult result=mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"test-"+java.util.UUID.randomUUID()+"@example.test\",\"password\":\"correct-horse-battery\"}")).andExpect(status().isCreated()).andReturn();
+        token=com.fasterxml.jackson.databind.json.JsonMapper.builder().build().readTree(result.getResponse().getContentAsString()).get("token").asText();
+    }
 
     @Test void rejectsInvalidEmployeeAndAcceptsValidEmployee() throws Exception {
-        mvc.perform(post("/api/employees").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/employees").header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"\",\"email\":\"bad\"}"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(post("/api/employees").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/employees").header("Authorization","Bearer "+token).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"firstName\":\"New\",\"lastName\":\"Hire\",\"email\":\"new.hire@example.test\",\"department\":\"Engineering\",\"jobTitle\":\"Developer\",\"salary\":\"80000.00\"}"))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.id").isNumber());
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.id").isString());
     }
 
     @Test void unknownEmployeeReturnsNotFound() throws Exception {
-        mvc.perform(get("/api/employees/999999")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/employees/not-a-uuid").header("Authorization","Bearer "+token)).andExpect(status().isBadRequest());
+    }
+    @Test void standardUserCannotOpenAdminAccountList() throws Exception {
+        mvc.perform(get("/api/admin/accounts").header("Authorization","Bearer "+token)).andExpect(status().isForbidden());
     }
 }

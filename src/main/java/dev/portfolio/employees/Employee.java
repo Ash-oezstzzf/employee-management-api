@@ -11,12 +11,16 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
+import java.util.UUID;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
-@Table(name = "employees")
+@Table(name = "employees", indexes = {@jakarta.persistence.Index(name="idx_employees_department", columnList="department"), @jakarta.persistence.Index(name="idx_employees_last_first", columnList="last_name,first_name")})
 public class Employee {
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY) @Column(name="id") @JsonIgnore
+    private Long databaseId;
+    @Column(name="public_id", nullable=false, unique=true, updatable=false)
+    private UUID publicId = UUID.randomUUID();
     @NotBlank @Size(max = 80)
     private String firstName;
     @NotBlank @Size(max = 80)
@@ -36,7 +40,14 @@ public class Employee {
         this.firstName = firstName; this.lastName = lastName; this.email = email;
         this.department = department; this.jobTitle = jobTitle; this.salary = salary;
     }
-    public Long getId() { return id; }
+    @jakarta.persistence.PrePersist @jakarta.persistence.PreUpdate
+    private void sanitize() {
+        firstName = clean(firstName); lastName = clean(lastName);
+        email = clean(email).toLowerCase(java.util.Locale.ROOT);
+        department = clean(department); jobTitle = clean(jobTitle);
+    }
+    private String clean(String value) { return value == null ? null : value.strip().replaceAll("[\\p{Cntrl}&&[^\\t]]", ""); }
+    public UUID getId() { return publicId; }
     public String getFirstName() { return firstName; }
     public void setFirstName(String firstName) { this.firstName = firstName; }
     public String getLastName() { return lastName; }
