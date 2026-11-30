@@ -52,3 +52,13 @@ Demonstrate a backend feature a small HR team could commission: a documented API
 - Public repository: https://github.com/Ash-oezstzzf/employee-management-api
 - Latest PostgreSQL implementation commit pushed to `main`: `151f6ca`.
 - Local `.env` credentials and PostgreSQL data are excluded from the repository.
+
+## Security and deployment hardening — 2026-11-30
+
+- Added a public UUID identifier to each employee while retaining the existing numeric database primary key and rows. Flyway backfills UUIDs and adds hot-query indexes without dropping columns or records.
+- Added registration and login with BCrypt password hashes and signed, one-hour bearer tokens. New accounts are always `USER`; `/api/admin/accounts` requires `ADMIN`. Promote a verified account only with database administrator access as documented in `SECURITY.md`.
+- Added strict configurable CORS, a restrictive CSP, JSON 401/403/error responses, per-IP API/auth throttles, input validation/control-character cleanup, request ID/access logs without bodies or credentials, and Actuator health.
+- Added Angular sign-in/register screens, UUID client types, token headers, expiry handling, sign-out, and spreadsheet formula escaping for CSV exports.
+- Added a Docker Compose blue/green deployment and rollback script/runbook. It requires a self-managed Docker host and TLS termination; it has not been deployed to a public host.
+- Validation: Angular compiler type/template check passed. Full Maven tests could not be rerun in this shell because `mvn` and `java` are not on its PATH. Migration and Docker Compose execution also remain unverified locally.
+- No credentials, JWT secrets, personal information, or database files were added to Git.

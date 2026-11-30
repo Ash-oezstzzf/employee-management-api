@@ -2,6 +2,7 @@ package dev.portfolio.employees;
 
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,12 +25,12 @@ public class EmployeeController {
                                            @RequestParam(required = false) String department) {
         return service.find(q, department);
     }
-    @GetMapping("/{id}") public Employee get(@PathVariable Long id) { return service.get(id); }
+    @GetMapping("/{id}") public Employee get(@PathVariable UUID id) { return service.get(id); }
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
     public Employee create(@Valid @RequestBody Employee employee) { return service.create(employee); }
-    @PutMapping("/{id}") public Employee update(@PathVariable Long id, @Valid @RequestBody Employee employee) {
+    @PutMapping("/{id}") public Employee update(@PathVariable UUID id, @Valid @RequestBody Employee employee) {
         return service.update(id, employee);
     }
     @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) { service.delete(id); }
+    public void delete(@PathVariable UUID id) { service.delete(id); }
 }
