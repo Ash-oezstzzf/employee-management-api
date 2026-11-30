@@ -16,6 +16,8 @@ Demonstrate a backend feature a small HR team could commission: a documented API
 8. Added an Angular employee directory with search and department filters, summary metrics, create/edit form, duplicate-email feedback, and a recoverable delete confirmation.
 9. Connected the frontend service to the existing REST API and configured the Angular development proxy.
 10. Added Angular component tests for API filtering and directory summaries.
+11. Added working Directory, Departments, and Reports views; department cards open a filtered directory, and Reports can download a CSV.
+12. Added functional table/card layout controls and a help dialog. Empty and error states now offer the appropriate action.
 
 ## Build and verification
 
@@ -26,6 +28,7 @@ Demonstrate a backend feature a small HR team could commission: a documented API
 - Angular 22.3.0 frontend production build passed.
 - Angular frontend tests passed (2 tests, 0 failures).
 - Frontend dependency audit: 0 known vulnerabilities in the locked dependency tree.
+- Final frontend verification: `npm test` passed (2 tests) and `npm run build` passed after the view and control updates.
 
 ## Security and data choices
 
@@ -35,4 +38,4 @@ Demonstrate a backend feature a small HR team could commission: a documented API
 
 ## GitHub status
 
-The project is isolated in its own local Git repository folder. The GitHub account is signed in, but no remote has been configured and no code has been uploaded yet.
+The project is isolated in its own local Git repository folder. No GitHub remote is configured and no code has been uploaded yet.
