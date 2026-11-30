@@ -7,13 +7,25 @@ A sample Spring Boot REST API for a small HR team to maintain employee records. 
 - Java 17+
 - Maven 3.9+
 
-## Run
+## Run the API
 
 ```sh
 mvn spring-boot:run
 ```
 
 The API is available at `http://localhost:8080/api/employees`; interactive API documentation is at `http://localhost:8080/docs`.
+
+## Run the Employee Directory frontend
+
+In a second terminal:
+
+```sh
+cd frontend
+npm ci --ignore-scripts
+npm start
+```
+
+Open the URL printed by Angular CLI. The development server proxies `/api` requests to the Spring Boot service on port 8080.
 
 ## Example
 
