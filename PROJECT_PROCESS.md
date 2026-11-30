@@ -13,6 +13,9 @@ Demonstrate a backend feature a small HR team could commission: a documented API
 5. Added Swagger/OpenAPI documentation at `/docs`.
 6. Added integration tests for invalid and valid creation and missing-record behavior.
 7. Added setup, example requests, endpoint list, and project scope to the README.
+8. Added an Angular employee directory with search and department filters, summary metrics, create/edit form, duplicate-email feedback, and a recoverable delete confirmation.
+9. Connected the frontend service to the existing REST API and configured the Angular development proxy.
+10. Added Angular component tests for API filtering and directory summaries.
 
 ## Build and verification
 
@@ -20,6 +23,9 @@ Demonstrate a backend feature a small HR team could commission: a documented API
 - Maven: Apache Maven 3.10.2. The official Apache SHA-512 matched before extraction.
 - Dependencies were downloaded from Maven Central into the workspace-local Maven cache.
 - Ran `mvn test`: 2 tests passed, 0 failures, 0 errors.
+- Angular 22.3.0 frontend production build passed.
+- Angular frontend tests passed (2 tests, 0 failures).
+- Frontend dependency audit: 0 known vulnerabilities in the locked dependency tree.
 
 ## Security and data choices
 
@@ -29,4 +35,4 @@ Demonstrate a backend feature a small HR team could commission: a documented API
 
 ## GitHub status
 
-The project is isolated in its own local Git repository folder. GitHub creation and push are waiting for sign-in in the saved GitHub browser tab. No code has been uploaded yet.
+The project is isolated in its own local Git repository folder. The GitHub account is signed in, but no remote has been configured and no code has been uploaded yet.
