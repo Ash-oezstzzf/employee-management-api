@@ -49,4 +49,6 @@ Demonstrate a backend feature a small HR team could commission: a documented API
 
 ## GitHub status
 
-The local repository is ready to sync. No credential or database data is part of the Git changes.
+- Public repository: https://github.com/Ash-oezstzzf/employee-management-api
+- Latest PostgreSQL implementation commit pushed to `main`: `151f6ca`.
+- Local `.env` credentials and PostgreSQL data are excluded from the repository.
