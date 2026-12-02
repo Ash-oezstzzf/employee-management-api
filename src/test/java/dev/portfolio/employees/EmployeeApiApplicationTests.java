@@ -31,6 +31,9 @@ class EmployeeApiApplicationTests {
     }
 
     @Test void unknownEmployeeReturnsNotFound() throws Exception {
+        mvc.perform(get("/api/employees/"+java.util.UUID.randomUUID()).header("Authorization","Bearer "+token)).andExpect(status().isNotFound());
+    }
+    @Test void malformedEmployeeIdReturnsBadRequest() throws Exception {
         mvc.perform(get("/api/employees/not-a-uuid").header("Authorization","Bearer "+token)).andExpect(status().isBadRequest());
     }
     @Test void standardUserCannotOpenAdminAccountList() throws Exception {
