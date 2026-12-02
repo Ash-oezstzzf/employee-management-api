@@ -33,6 +33,10 @@ class EmployeeApiApplicationTests {
     @Test void unknownEmployeeReturnsNotFound() throws Exception {
         mvc.perform(get("/api/employees/"+java.util.UUID.randomUUID()).header("Authorization","Bearer "+token)).andExpect(status().isNotFound());
     }
+    @Test void apiStillRequiresSignInWhileStaticPagesArePublic() throws Exception {
+        mvc.perform(get("/api/employees")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/no-such-page.js")).andExpect(status().isNotFound());
+    }
     @Test void malformedEmployeeIdReturnsBadRequest() throws Exception {
         mvc.perform(get("/api/employees/not-a-uuid").header("Authorization","Bearer "+token)).andExpect(status().isBadRequest());
     }
