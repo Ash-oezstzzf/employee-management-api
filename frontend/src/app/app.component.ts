@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { finalize } from 'rxjs';
 import { Employee, EmployeeInput } from './employee.model';
 import { EmployeeService } from './employee.service';
 
@@ -12,7 +13,7 @@ const emptyForm = (): EmployeeInput => ({ firstName: '', lastName: '', email: ''
   selector: 'app-root', standalone: true, imports: [CommonModule, FormsModule],
   template: `
     <div class="app-shell">
-      <section class="auth-screen" *ngIf="!isAuthenticated"><form class="auth-card" (ngSubmit)="submitAuth()"><p class="eyebrow">PEOPLEDESK</p><h1>{{ authRegister ? 'Create your account' : 'Welcome back' }}</h1><label>Email<input name="authEmail" type="email" [(ngModel)]="authEmail" required maxlength="254" autocomplete="email"></label><label>Password<input name="authPassword" type="password" [(ngModel)]="authPassword" required minlength="12" maxlength="72" autocomplete="current-password"></label><p class="error" role="alert" *ngIf="authError">{{ authError }}</p><button class="button primary" type="submit" [disabled]="authBusy">{{ authBusy ? 'Please wait…' : (authRegister ? 'Register' : 'Sign in') }}</button><button class="auth-switch" type="button" (click)="authRegister = !authRegister; authError = ''">{{ authRegister ? 'Already registered? Sign in' : 'Create an account' }}</button></form></section>
+      <section class="auth-screen" *ngIf="!isAuthenticated"><form class="auth-card" #authForm="ngForm" (ngSubmit)="submitAuth()"><p class="eyebrow">PEOPLEDESK</p><h1>{{ authRegister ? 'Create your account' : 'Welcome back' }}</h1><label>Email<input name="authEmail" type="email" [(ngModel)]="authEmail" required maxlength="254" autocomplete="email"></label><label>Password<input name="authPassword" type="password" [(ngModel)]="authPassword" required minlength="12" maxlength="72" [attr.autocomplete]="authRegister ? 'new-password' : 'current-password'"></label><small class="auth-hint" *ngIf="authRegister" style="display:block;margin-top:-6px;color:#6b7280;font-size:12px">Use 12 to 72 characters.</small><p class="error" role="alert" *ngIf="authError">{{ authError }}</p><button class="button primary" type="submit" [disabled]="authBusy || authForm.invalid">{{ authBusy ? 'Please wait…' : (authRegister ? 'Register' : 'Sign in') }}</button><button class="auth-switch" type="button" (click)="authRegister = !authRegister; authError = ''">{{ authRegister ? 'Already registered? Sign in' : 'Create an account' }}</button></form></section>
       <aside class="sidebar">
         <a class="brand" href="#top" aria-label="PeopleDesk home"><span class="brand-icon">p</span><span>people<span class="brand-light">desk</span></span></a>
         <p class="side-label">WORKSPACE</p>
@@ -56,6 +57,8 @@ const emptyForm = (): EmployeeInput => ({ firstName: '', lastName: '', email: ''
 })
 export class AppComponent implements OnInit {
   private readonly api = inject(EmployeeService);
+  /** Zoneless: HTTP callbacks must mark this view for re-rendering. */
+  private readonly changes = inject(ChangeDetectorRef);
   employees: Employee[] = [];
   query = '';
   department = '';
@@ -73,7 +76,7 @@ export class AppComponent implements OnInit {
 
   isAuthenticated = !!sessionStorage.getItem('employee-token'); authRegister = false; authBusy = false; authEmail = ''; authPassword = ''; authError = '';
   ngOnInit(): void { if (this.isAuthenticated) this.load(); }
-  submitAuth(): void { this.authBusy=true; this.authError=''; this.api.authenticate(this.authEmail.trim(),this.authPassword,this.authRegister).subscribe({next:r=>{sessionStorage.setItem('employee-token',r.token);this.isAuthenticated=true;this.authPassword='';this.load();},error:e=>{this.authError=e.status===429?'Too many attempts. Wait a minute and retry.':e.status===409?'An account already uses that email. Try signing in.':'Could not authenticate. Check your email and password.';this.authBusy=false;}}); }
+  submitAuth(): void { this.authBusy=true; this.authError=''; this.api.authenticate(this.authEmail.trim(),this.authPassword,this.authRegister).pipe(finalize(() => this.changes.markForCheck())).subscribe({next:r=>{sessionStorage.setItem('employee-token',r.token);this.isAuthenticated=true;this.authPassword='';this.authBusy=false;this.load();},error:e=>{this.authError=e.status===429?'Too many attempts. Wait a minute and retry.':e.status===409?'An account already uses that email. Try signing in.':e.status===400?'Enter a valid email and a password of 12 to 72 characters.':'Could not authenticate. Check your email and password.';this.authBusy=false;}}); }
   logout(): void { sessionStorage.removeItem('employee-token');this.isAuthenticated=false;this.employees=[]; }
   get filteredEmployees(): Employee[] { return this.employees; }
   avatarColor(employee: Employee): number { return employee.id.charCodeAt(0)%5; }
@@ -90,7 +93,7 @@ export class AppComponent implements OnInit {
   get averageSalary(): number { const values = this.employees.map(e => e.salary).filter((value): value is number => value !== null); return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0; }
   get sectionTitle(): string { return this.activeSection === 'directory' ? 'Directory' : this.activeSection === 'departments' ? 'Departments' : 'Reports'; }
 
-  load(): void { this.api.list(this.query, this.department).subscribe({ next: data => { this.employees = data; this.error = ''; }, error: e => { if(e.status===401){this.logout();this.authError='Your session expired. Sign in again.';}else this.error = 'Could not load employees. Start the API and try again.'; } }); }
+  load(): void { this.api.list(this.query, this.department).pipe(finalize(() => this.changes.markForCheck())).subscribe({ next: data => { this.employees = data; this.error = ''; }, error: e => { if(e.status===401){this.logout();this.authError='Your session expired. Sign in again.';}else this.error = 'Could not load employees. Start the API and try again.'; } }); }
   openSection(section: DirectorySection): void { this.activeSection = section; this.query = ''; this.department = ''; this.load(); }
   selectDepartment(name: string): void { this.department = name; this.query = ''; this.activeSection = 'directory'; this.load(); }
   openCreate(): void { this.editing = null; this.draft = emptyForm(); this.formError = ''; this.formOpen = true; }
@@ -101,13 +104,13 @@ export class AppComponent implements OnInit {
     const input: EmployeeInput = { ...this.draft, firstName: this.draft.firstName.trim(), lastName: this.draft.lastName.trim(), email: this.draft.email.trim(), department: this.draft.department.trim(), jobTitle: this.draft.jobTitle.trim() };
     this.saving = true; this.formError = '';
     const request = editing ? this.api.update(editing.id, input) : this.api.create(input);
-    request.subscribe({ next: () => { this.saving = false; this.closeForm(); this.load(); this.showNotice(editing ? 'Employee record updated.' : 'Employee added to the directory.'); }, error: err => { this.saving = false; this.formError = err.status === 409 ? 'That email address is already in use.' : 'Could not save this employee. Check the fields and retry.'; } });
+    request.pipe(finalize(() => this.changes.markForCheck())).subscribe({ next: () => { this.saving = false; this.closeForm(); this.load(); this.showNotice(editing ? 'Employee record updated.' : 'Employee added to the directory.'); }, error: err => { this.saving = false; this.formError = err.status === 409 ? 'That email address is already in use.' : 'Could not save this employee. Check the fields and retry.'; } });
   }
   requestDelete(employee: Employee): void { this.pendingDelete = employee; }
   deleteEmployee(): void {
     if (!this.pendingDelete) return;
     const employee = this.pendingDelete;
-    this.api.delete(employee.id).subscribe({ next: () => { this.pendingDelete = null; this.load(); this.showNotice(`${employee.firstName} ${employee.lastName} was removed.`); }, error: () => { this.pendingDelete = null; this.error = 'Could not delete this employee. Please retry.'; } });
+    this.api.delete(employee.id).pipe(finalize(() => this.changes.markForCheck())).subscribe({ next: () => { this.pendingDelete = null; this.load(); this.showNotice(`${employee.firstName} ${employee.lastName} was removed.`); }, error: () => { this.pendingDelete = null; this.error = 'Could not delete this employee. Please retry.'; } });
   }
   downloadReport(): void {
     const rows = [['First name', 'Last name', 'Email', 'Department', 'Job title', 'Salary'], ...this.employees.map(employee => [employee.firstName, employee.lastName, employee.email, employee.department, employee.jobTitle, employee.salary === null ? '' : String(employee.salary)])];
@@ -118,5 +121,5 @@ export class AppComponent implements OnInit {
   }
   initials(employee: Employee): string { return `${employee.firstName[0] ?? ''}${employee.lastName[0] ?? ''}`.toUpperCase(); }
   private csvCell(value: string): string { const safe=/^[=+@\-\t\r]/.test(value)?`'${value}`:value;return `"${safe.replace(/"/g,'""')}"`; }
-  private showNotice(message: string): void { this.notice = message; window.setTimeout(() => this.notice = '', 2800); }
+  private showNotice(message: string): void { this.notice = message; window.setTimeout(() => { this.notice = ''; this.changes.markForCheck(); }, 2800); }
 }
