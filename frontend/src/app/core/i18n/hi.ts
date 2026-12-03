@@ -20,6 +20,8 @@ export const HI: Record<TranslationKey, string> = {
   'nav.team': 'मानव संसाधन',
   'nav.sampleWorkspace': 'नमूना कार्यक्षेत्र',
   'nav.help': 'सहायता',
+  'theme.toDark': 'डार्क थीम पर जाएँ',
+  'theme.toLight': 'लाइट थीम पर जाएँ',
   'nav.signOut': 'साइन आउट',
   'nav.language': 'भाषा',
   'footer.left': 'PeopleDesk · कर्मचारी निर्देशिका',

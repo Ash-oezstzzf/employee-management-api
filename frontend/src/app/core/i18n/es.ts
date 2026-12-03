@@ -20,6 +20,8 @@ export const ES: Record<TranslationKey, string> = {
   'nav.team': 'Recursos humanos',
   'nav.sampleWorkspace': 'Espacio de ejemplo',
   'nav.help': 'Ayuda',
+  'theme.toDark': 'Cambiar al tema oscuro',
+  'theme.toLight': 'Cambiar al tema claro',
   'nav.signOut': 'Cerrar sesión',
   'nav.language': 'Idioma',
   'footer.left': 'PeopleDesk · Directorio de personal',

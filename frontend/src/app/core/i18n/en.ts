@@ -18,6 +18,8 @@ export const EN = {
   'nav.team': 'People operations',
   'nav.sampleWorkspace': 'Sample workspace',
   'nav.help': 'Help',
+  'theme.toDark': 'Switch to dark theme',
+  'theme.toLight': 'Switch to light theme',
   'nav.signOut': 'Sign out',
   'nav.language': 'Language',
   'footer.left': 'PeopleDesk · Employee directory',

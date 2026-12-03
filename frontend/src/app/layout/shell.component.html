@@ -24,6 +24,7 @@
       </nav>
       <div class="top-actions">
         <app-language-picker />
+        <app-theme-toggle />
         <button type="button" class="top-button" (click)="ui.helpOpen.set(true)"><span aria-hidden="true">?</span> {{ i18n.t('nav.help') }}</button>
         <button type="button" class="top-button" (click)="signOut()">{{ i18n.t('nav.signOut') }}</button>
       </div>
