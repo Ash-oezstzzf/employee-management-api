@@ -82,8 +82,13 @@ class EmployeeApiTests {
     @Test
     void likeWildcardsInTheSearchAreMatchedLiterally() throws Exception {
         create(person("Percent", "Person", "p@example.test", "Ops", "Lead", "1"));
-        browser.perform(get("/api/employees?q=%25")).andExpect(jsonPath("$.length()").value(0));
-        browser.perform(get("/api/employees?q=_")).andExpect(jsonPath("$.length()").value(0));
+        // Unescaped, "%" and "_" would match every record.
+        browser.perform(get("/api/employees").param("q", "%")).andExpect(jsonPath("$.length()").value(0));
+        browser.perform(get("/api/employees").param("q", "_")).andExpect(jsonPath("$.length()").value(0));
+        create(person("Rate", "Fifty_50%", "r@example.test", "Ops", "Lead", "1"));
+        browser.perform(get("/api/employees").param("q", "fifty_50%"))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].email").value("r@example.test"));
         browser.perform(get("/api/employees?q=" + "x".repeat(500))).andExpect(status().isOk());
     }
 

@@ -42,7 +42,7 @@ class PostgresIntegrationTests {
                 "select count(*) from flyway_schema_history where version in ('1', '2') and success", Integer.class);
         assertThat(applied).isEqualTo(2);
         Integer indexes = jdbc.queryForObject(
-                "select count(*) from pg_indexes where tablename = 'employees' and indexname in ('idx_employees_department','idx_employees_owner','idx_employees_name_search')",
+                "select count(*) from pg_indexes where schemaname = current_schema() and tablename = 'employees' and indexname in ('idx_employees_department','idx_employees_owner','idx_employees_name_search')",
                 Integer.class);
         assertThat(indexes).isEqualTo(3);
     }
@@ -56,11 +56,11 @@ class PostgresIntegrationTests {
                         + email + "\",\"department\":\"Data\",\"jobTitle\":\"DBA\",\"salary\":71000.50}"))
                 .andExpect(status().isCreated());
 
-        browser.perform(get("/api/employees?q=person_100%25&department=DATA"))
+        browser.perform(get("/api/employees").param("q", "person_100%").param("department", "DATA"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].salary").value(71000.50));
-        browser.perform(get("/api/employees?q=person_1000")).andExpect(jsonPath("$.length()").value(0));
+        browser.perform(get("/api/employees").param("q", "person_1000")).andExpect(jsonPath("$.length()").value(0));
 
         String stored = jdbc.queryForObject("select department from employees where email = ?", String.class, email);
         assertThat(stored).isEqualTo("Data");
