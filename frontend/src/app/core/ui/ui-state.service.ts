@@ -9,7 +9,10 @@ export class UiStateService {
   /** Undefined: form closed; null: adding a new employee; an employee: editing that record. */
   readonly form = signal<Employee | null | undefined>(undefined);
   readonly helpOpen = signal(false);
-  readonly layout = signal<DirectoryLayout>('table');
+  /** Cards on phone-sized screens, where the table's five columns do not fit; the user can switch either way. */
+  readonly layout = signal<DirectoryLayout>(
+    typeof matchMedia === 'function' && matchMedia('(max-width: 680px)').matches ? 'grid' : 'table'
+  );
   readonly notice = signal('');
   private noticeTimer: ReturnType<typeof setTimeout> | undefined;
 

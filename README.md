@@ -1,27 +1,61 @@
-# PeopleDesk: Employee Management
+# PeopleDesk: Employee Directory
 
-An employee directory for a small HR team: an Angular 22 app served by a Spring Boot 4 API with PostgreSQL. Search, department views, a CSV report, typed forms, English and German, WCAG 2.1 AA, and security built in from the start (see [SECURITY.md](SECURITY.md)).
+[![Build and test](https://github.com/Ash-oezstzzf/employee-management-api/actions/workflows/ci.yml/badge.svg)](https://github.com/Ash-oezstzzf/employee-management-api/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Ash-oezstzzf/employee-management-api/actions/workflows/codeql.yml/badge.svg)](https://github.com/Ash-oezstzzf/employee-management-api/actions/workflows/codeql.yml)
+[![Container image scan](https://github.com/Ash-oezstzzf/employee-management-api/actions/workflows/image-scan.yml/badge.svg)](https://github.com/Ash-oezstzzf/employee-management-api/actions/workflows/image-scan.yml)
 
-**Live demo:** https://employee-directory-demo-6f32.onrender.com/ (free tier: the first request after a quiet period takes about a minute). Sample records are fictional and read-only; create an account to add your own.
+An employee directory for a small HR team: search people, browse departments, export a CSV report, and keep salaries private. An Angular 22 app served by a Spring Boot 4 API on PostgreSQL, in English and German, accessible (WCAG 2.1 AA) and built to be safe on the public internet.
 
-## Stack
+**Live demo:** https://employee-directory-demo-6f32.onrender.com/. Create an account with any made-up email. The sample records are fictional and read-only; the ones you add are yours to edit. The demo runs on a free tier, so the first request after a quiet period takes about a minute.
 
-- **Frontend:** Angular 22, standalone components, signals and a signal store, zoneless change detection, lazy routes with guards, typed reactive forms, functional HTTP interceptor, library-free EN/DE i18n. Tests: Vitest unit tests, Playwright end-to-end tests, axe accessibility checks.
-- **Backend:** Spring Boot 4.2 (Java 17), Spring Security 7 with a JWT in an HttpOnly cookie plus CSRF tokens, JPA/Hibernate 7, Flyway, Bean Validation, Micrometer, springdoc OpenAPI (development only). Tests: JUnit with MockMvc, Testcontainers PostgreSQL.
-- **Security pipeline:** CodeQL, Trivy image scan, OWASP ZAP baseline, Dependabot, `npm audit`, SHA-pinned actions.
+![The employee directory with summary cards, search and the employee table](docs/screenshots/directory.png)
 
-## How it fits together
+| German interface | Typed form in a focus-managed dialog | Phone layout |
+|---|---|---|
+| ![Departments page in German](docs/screenshots/departments-de.png) | ![Add employee dialog](docs/screenshots/add-employee.png) | ![Directory as cards on a phone](docs/screenshots/directory-mobile.png) |
+
+## What this project shows
+
+- **Modern Angular:** standalone components, signals with a small signal store (`EmployeeStore`), zoneless change detection, lazy routes with functional guards, a functional HTTP interceptor, typed reactive forms with inline validation, and `@defer` for dialogs.
+- **Product details:** client-side search and department filters on computed signals; salaries hidden from everyone but the record's owner (and admins), enforced by the server; CSV export that defuses spreadsheet formula injection; card layout on phones.
+- **Internationalisation without a library:** typed EN/DE translations (a missing German text fails the build), German number formats, translated page titles.
+- **Accessibility:** skip link, visible focus, dialogs that trap and return focus and close with Escape, labelled form errors, contrast checked with axe in every end-to-end run.
+- **Backend:** Spring Boot 4.2 and Spring Security 7, packages by feature, DTOs at the edge, Flyway migrations, Bean Validation, Micrometer metrics, and the schema tested on real PostgreSQL with Testcontainers.
+- **Security:** a session token in an HttpOnly `__Host-` cookie, CSRF tokens, a strict nonce-based CSP, account lockout, rate limits, Cloudflare Turnstile on sign-up, an audit log and record ownership. The threat model and an OWASP Top 10 mapping are in [SECURITY.md](SECURITY.md).
+
+## Architecture
+
+```text
+Browser (Angular 22)                     Spring Boot 4.2 API                       PostgreSQL
+ routes: login, directory,   /api/*      security: cookie + CSRF, JWT check,       employees
+ departments, reports       -------->    rate limits, CSP nonce                    app_users
+ EmployeeStore (signals)    <--------    employee: controller -> service -> JPA    (Flyway V1, V2)
+ interceptor: 401 -> login    JSON       account: sign-up, sign-in, lockout
+```
+
+The API also serves the built Angular app, so everything runs on one origin with no CORS in production.
 
 | Package / folder | Responsibility |
 |---|---|
-| `employee` | Entity, request/response DTOs, search, service with ownership and salary rules, controller |
-| `account` | Sign-up, sign-in with lockout, token issuing, session endpoint, admin account list |
+| `employee` | Entity, request/response DTOs, search with escaped `LIKE` patterns, service with ownership and salary rules, controller |
+| `account` | Sign-up (honeypot, Turnstile), sign-in with lockout, token issuing, session endpoint, admin account list |
 | `security` | Security filter chain, session cookie, JWT config, CSRF, rate limits, current user |
 | `web` | Error handling, request and audit logging, CSP nonce, Angular app shell |
 | `frontend/src/app/core` | Auth service, guards and interceptor; employee API and store; i18n; UI state |
 | `frontend/src/app/features` | Login, directory, departments, reports, employee form and help dialogs |
 
-Every signed-in user sees the directory. Only the person who added a record (or an admin) can edit it, delete it or see its salary.
+## Quality checks
+
+| Layer | Tool | What it covers |
+|---|---|---|
+| Unit and component | Vitest | Store logic, CSV export, interceptor, translations, and the whole app bootstrapped like production with a faked backend |
+| API | JUnit + MockMvc | Validation, ownership, salary privacy, search escaping, token checks, exposed endpoints, headers, rate limits, Turnstile |
+| Database | Testcontainers PostgreSQL 18 | Migrations, schema validation and search on real PostgreSQL |
+| End-to-end | Playwright | The real stack in a browser: sign-in, records, language switch, CSRF, cookie flags, forged tokens, stored XSS, CSP |
+| Accessibility | axe-core | WCAG 2.1 AA on every page and dialog |
+| Security scanning | CodeQL, Trivy, OWASP ZAP, Dependabot, `npm audit` | Code, container image, the running app and dependencies |
+
+CI runs all of them on every push.
 
 ## Run locally
 
@@ -30,15 +64,25 @@ Requirements: Java 17+, Maven 3.9+, Node 22+, PostgreSQL 16+.
 Create an untracked `.env` in the project root with `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` and a random `JWT_SECRET` of at least 32 characters. For plain-HTTP development outside `localhost`, also set `SESSION_COOKIE_SECURE=false`.
 
 ```sh
-mvn spring-boot:run          # API on http://localhost:8080 (Flyway creates the schema)
-cd frontend && npm ci && npm start   # UI on http://localhost:4200, /api proxied to 8080
+mvn spring-boot:run                    # API on http://localhost:8080 (Flyway creates the schema)
+cd frontend && npm ci && npm start     # UI on http://localhost:4200, /api proxied to 8080
 ```
 
-Set `API_DOCS_ENABLED=true` to open the interactive API documentation at `/docs`.
+Optional settings:
 
-Rate limits are configurable: `AUTH_RATE_LIMIT_PER_MINUTE` (default 10), `API_RATE_LIMIT_PER_MINUTE` (120), `SIGNUP_RATE_LIMIT_PER_HOUR` (5), `LOGIN_LOCKOUT_THRESHOLD` (5), `LOGIN_LOCKOUT_MINUTES` (15).
+- `API_DOCS_ENABLED=true` serves the interactive API documentation at `/docs`.
+- Rate limits: `AUTH_RATE_LIMIT_PER_MINUTE` (default 10), `API_RATE_LIMIT_PER_MINUTE` (120), `SIGNUP_RATE_LIMIT_PER_HOUR` (5), `LOGIN_LOCKOUT_THRESHOLD` (5), `LOGIN_LOCKOUT_MINUTES` (15).
+- `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` switch on the Cloudflare Turnstile check on sign-up; without them it is off. See [SECURITY.md](SECURITY.md#operations).
 
-Sign-up is protected by Cloudflare Turnstile when `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set; without them the check is off (tests, local development). See [SECURITY.md](SECURITY.md#operations).
+## Test
+
+```sh
+mvn test                                         # API and security tests (PostgreSQL tests need Docker)
+cd frontend && npm test                          # unit and app tests
+E2E_BASE_URL=http://localhost:8080 npm run e2e   # end-to-end, security and accessibility tests against a running app
+```
+
+For local end-to-end runs, start the API with `AUTH_RATE_LIMIT_PER_MINUTE=200` and `SIGNUP_RATE_LIMIT_PER_HOUR=200`.
 
 ## API
 
@@ -54,12 +98,9 @@ All endpoints under `/api/employees` need a session. Requests that change data m
 | `POST /api/employees`, `PUT /api/employees/{id}`, `DELETE /api/employees/{id}` | Create, replace, delete (owner or admin) |
 | `GET /api/admin/accounts` | Accounts (admins only) |
 
-## Test
+## Deployment
 
-```sh
-mvn test                                   # API, security and exposure tests (PostgreSQL tests need Docker)
-cd frontend && npm test                    # unit and app tests
-E2E_BASE_URL=http://localhost:8080 npm run e2e   # end-to-end, security and accessibility tests against a running app
-```
+- [deploy/render/Dockerfile](deploy/render/Dockerfile): the single container behind the live demo on Render.
+- [deploy/blue-green](deploy/blue-green/README.md): a self-hosted Docker Compose setup with two API slots behind Nginx, for releases without downtime and quick rollback.
 
-CI runs all of these, plus the scans listed in [SECURITY.md](SECURITY.md). Deployment: [deploy/render/Dockerfile](deploy/render/Dockerfile) (single container on Render) and [deploy/blue-green](deploy/blue-green/README.md).
+The modernization history (from a Spring Boot 3 API with a plain Angular page to this version) is in [PROJECT_PROCESS.md](PROJECT_PROCESS.md).
