@@ -1,7 +1,20 @@
-<main class="auth-screen">
+<main class="auth-screen pd-auth">
+  <section class="auth-brand">
+    <p class="auth-logo"><span class="brand-icon" aria-hidden="true">p</span><span>people<span class="brand-light">desk</span></span></p>
+    <p class="auth-pitch">{{ i18n.t('login.pitch') }}</p>
+    <ul class="auth-points">
+      <li>{{ i18n.t('login.point1') }}</li>
+      <li>{{ i18n.t('login.point2') }}</li>
+      <li>{{ i18n.t('login.point3') }}</li>
+    </ul>
+    <div class="org" aria-hidden="true">
+      <span class="node lead">AK</span>
+      <div class="org-row"><span class="node">MS</span><span class="node">LR</span><span class="node">SM</span></div>
+      <div class="org-row"><span class="node">NH</span><span class="node">JW</span><span class="node">EB</span><span class="node">TF</span></div>
+    </div>
+  </section>
   <form class="auth-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <div class="auth-top">
-      <p class="eyebrow">PEOPLEDESK</p>
       <app-language-picker light />
     </div>
     <h1>{{ i18n.t(mode() === 'login' ? 'login.welcome' : 'login.create') }}</h1>

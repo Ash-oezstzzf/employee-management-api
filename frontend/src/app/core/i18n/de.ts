@@ -29,6 +29,10 @@ export const DE: Record<TranslationKey, string> = {
 
   'login.welcome': 'Willkommen zurück',
   'login.create': 'Konto erstellen',
+  'login.pitch': 'Ihr ganzes Team, nur eine Suche entfernt.',
+  'login.point1': 'Personen nach Name, Team oder Rolle finden',
+  'login.point2': 'Gehälter sieht nur, wer sie eingetragen hat',
+  'login.point3': 'Sechs Sprachen, per Tastatur und Screenreader bedienbar',
   'login.expired': 'Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.',
   'login.email': 'E-Mail',
   'login.password': 'Passwort',

@@ -27,6 +27,10 @@ export const EN = {
 
   'login.welcome': 'Welcome back',
   'login.create': 'Create your account',
+  'login.pitch': 'Everyone on your team, one search away.',
+  'login.point1': 'Find people by name, team or role',
+  'login.point2': 'Salaries stay private to whoever added them',
+  'login.point3': 'Six languages, keyboard and screen-reader friendly',
   'login.expired': 'Your session expired. Please sign in again.',
   'login.email': 'Email',
   'login.password': 'Password',
