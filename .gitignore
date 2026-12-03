@@ -13,3 +13,6 @@ frontend/.angular/
 /data/*.trace.db
 /data/*.lock.db
 /data/*.temp.db
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
