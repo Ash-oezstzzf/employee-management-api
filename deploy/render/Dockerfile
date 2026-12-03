@@ -16,7 +16,8 @@ COPY --from=web /web/dist/employee-management-dashboard/browser/ ./src/main/reso
 RUN mvn -B -DskipTests package
 
 FROM eclipse-temurin:17-jre-alpine
-RUN addgroup -S app && adduser -S app -G app
+# Apply Alpine security fixes released after the base image was built (the image scan fails on fixable HIGH/CRITICAL).
+RUN apk upgrade --no-cache && addgroup -S app && adduser -S app -G app
 USER app
 WORKDIR /app
 COPY --from=build /src/target/employee-management-api-1.0.0.jar app.jar

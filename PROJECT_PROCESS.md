@@ -62,3 +62,10 @@ Demonstrate a backend feature a small HR team could commission: a documented API
 - Added a Docker Compose blue/green deployment and rollback script/runbook. It requires a self-managed Docker host and TLS termination; it has not been deployed to a public host.
 - Validation: Angular compiler type/template check passed. Full Maven tests could not be rerun in this shell because `mvn` and `java` are not on its PATH. Migration and Docker Compose execution also remain unverified locally.
 - No credentials, JWT secrets, personal information, or database files were added to Git.
+
+## Modernization (2026-12)
+
+1. **Angular architecture:** replaced the single 20 KB component with lazy routes (`/login`, `/directory`, `/departments`, `/reports`), route guards, a functional auth interceptor, a signal-based `EmployeeStore`, typed reactive forms with inline validation, and dialogs with focus management (`DialogFocusDirective`), loaded with `@defer`.
+2. **Frontend quality:** English and German (typed dictionaries, translated tab titles), WCAG 2.1 AA (axe in Playwright; text colours darkened to meet contrast), 25 Vitest tests, 24 Playwright end-to-end tests.
+3. **Backend:** Spring Boot 3.5 → 4.2, packages by feature, request/response DTOs instead of exposing the entity, Spring Security OAuth2 resource-server JWT support, Micrometer counters, Testcontainers PostgreSQL tests, case-insensitive search across name, email and job title with escaped LIKE patterns.
+4. **Security:** HttpOnly `__Host-` session cookie with CSRF tokens, record ownership, salary visible only to the owner and admins, lockout, honeypot, sign-up limit, audit log, nonce-based CSP, HSTS, COOP/CORP, CodeQL, Trivy, ZAP and Dependabot. Details in [SECURITY.md](SECURITY.md).
