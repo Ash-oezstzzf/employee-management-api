@@ -38,6 +38,8 @@ Set `API_DOCS_ENABLED=true` to open the interactive API documentation at `/docs`
 
 Rate limits are configurable: `AUTH_RATE_LIMIT_PER_MINUTE` (default 10), `API_RATE_LIMIT_PER_MINUTE` (120), `SIGNUP_RATE_LIMIT_PER_HOUR` (5), `LOGIN_LOCKOUT_THRESHOLD` (5), `LOGIN_LOCKOUT_MINUTES` (15).
 
+Sign-up is protected by Cloudflare Turnstile when `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set; without them the check is off (tests, local development). See [SECURITY.md](SECURITY.md#operations).
+
 ## API
 
 All endpoints under `/api/employees` need a session. Requests that change data must send the `XSRF-TOKEN` cookie value in the `X-XSRF-TOKEN` header (Angular does this automatically).
@@ -46,6 +48,7 @@ All endpoints under `/api/employees` need a session. Requests that change data m
 |---|---|
 | `POST /api/auth/register`, `POST /api/auth/login` | Start a session (sets the HttpOnly cookie) |
 | `GET /api/auth/session`, `POST /api/auth/logout` | Current session (204 if none), sign out |
+| `GET /api/auth/human-check` | Public Turnstile site key for the sign-up form (null when off) |
 | `GET /api/employees?q=&department=` | List, optionally searched by name, email or job title and filtered by department |
 | `GET /api/employees/{id}` | One record |
 | `POST /api/employees`, `PUT /api/employees/{id}`, `DELETE /api/employees/{id}` | Create, replace, delete (owner or admin) |
