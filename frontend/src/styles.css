@@ -39,3 +39,4 @@ input[aria-invalid=true]{border-color:#a63d2f!important}
 .lang-toggle{background:transparent;border:1px solid #c9d3ca;border-radius:8px;padding:6px 10px;color:#3f5247;font:600 12px inherit;letter-spacing:.5px;cursor:pointer}
 .trap{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.human-check{min-height:65px;margin:4px 0}
