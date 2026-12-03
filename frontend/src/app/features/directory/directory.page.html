@@ -1,0 +1,158 @@
+<section class="page-intro">
+  <div>
+    <p class="eyebrow">{{ i18n.t('common.eyebrow') }}</p>
+    <h1>{{ i18n.t('directory.title') }}</h1>
+    <p class="intro-copy">{{ i18n.t('directory.intro') }}</p>
+  </div>
+  <button class="button primary" type="button" (click)="ui.openCreate()"><span aria-hidden="true">＋</span> {{ i18n.t('common.addEmployee') }}</button>
+</section>
+
+<app-summary-cards />
+
+<section class="directory-panel" aria-labelledby="directory-heading" [attr.aria-busy]="store.state() === 'loading'">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">{{ i18n.t('directory.yourPeople') }}</p>
+      <h2 id="directory-heading">{{ i18n.t('directory.all') }} <span class="count">{{ store.filtered().length }}</span></h2>
+    </div>
+    <div class="view-toggle" role="group" [attr.aria-label]="i18n.t('directory.layout')">
+      <button class="view-button" type="button" [class.chosen]="ui.layout() === 'table'" [attr.aria-pressed]="ui.layout() === 'table'"
+              [attr.aria-label]="i18n.t('directory.tableView')" (click)="ui.layout.set('table')">☷</button>
+      <button class="view-button" type="button" [class.chosen]="ui.layout() === 'grid'" [attr.aria-pressed]="ui.layout() === 'grid'"
+              [attr.aria-label]="i18n.t('directory.cardView')" (click)="ui.layout.set('grid')">▦</button>
+    </div>
+  </div>
+
+  <div class="toolbar" role="search">
+    <label class="search">
+      <span aria-hidden="true">⌕</span>
+      <span class="sr-only">{{ i18n.t('directory.search') }}</span>
+      <input type="search" [value]="store.query()" (input)="search($event)" [placeholder]="i18n.t('directory.searchPlaceholder')" maxlength="100" />
+    </label>
+    <label class="department-filter">
+      <span class="filter-label">{{ i18n.t('directory.department') }}</span>
+      <select (change)="filter($event)">
+        <option value="" [selected]="!store.department()">{{ i18n.t('directory.allDepartments') }}</option>
+        @for (name of store.departments(); track name) {
+          <option [value]="name" [selected]="name === store.department()">{{ name }}</option>
+        }
+      </select>
+    </label>
+    <button class="filter-button" type="button" (click)="store.load()"><span aria-hidden="true">↻</span> {{ i18n.t('directory.refresh') }}</button>
+  </div>
+
+  @if (actionError(); as key) {
+    <p class="error" role="alert">{{ i18n.t(key) }}</p>
+  }
+
+  @if (store.state() === 'error') {
+    <div class="empty">
+      <span aria-hidden="true">⌕</span>
+      <h3>{{ i18n.t('directory.unavailable') }}</h3>
+      <p role="alert">{{ i18n.t('directory.err.load') }}</p>
+      <button class="button secondary" type="button" (click)="store.load()">{{ i18n.t('directory.retry') }}</button>
+    </div>
+  } @else if (store.state() === 'loading' && !store.employees().length) {
+    <p class="loading" role="status">{{ i18n.t('directory.loading') }}</p>
+  } @else if (!store.filtered().length) {
+    <div class="empty">
+      <span aria-hidden="true">⌕</span>
+      <h3>{{ i18n.t('directory.empty') }}</h3>
+      <p>{{ i18n.t('directory.emptyText') }}</p>
+      <button class="button secondary" type="button" (click)="ui.openCreate()">{{ i18n.t('common.addEmployee') }}</button>
+    </div>
+  } @else if (ui.layout() === 'table') {
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">{{ i18n.t('directory.all') }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ i18n.t('directory.col.employee') }}</th>
+            <th scope="col">{{ i18n.t('directory.col.department') }}</th>
+            <th scope="col">{{ i18n.t('directory.col.jobTitle') }}</th>
+            <th scope="col">{{ i18n.t('directory.col.email') }}</th>
+            <th scope="col" class="align-right">{{ i18n.t('directory.col.salary') }}</th>
+            <th scope="col"><span class="sr-only">{{ i18n.t('directory.col.actions') }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (employee of store.filtered(); track employee.id) {
+            <tr>
+              <th scope="row">
+                <div class="person">
+                  <span [class]="'person-avatar color-' + avatarColor(employee)" aria-hidden="true">{{ initials(employee) }}</span>
+                  <span><b>{{ fullName(employee) }}</b><small>#{{ shortId(employee) }}</small></span>
+                </div>
+              </th>
+              <td><span class="department-chip">{{ employee.department }}</span></td>
+              <td class="role-cell">{{ employee.jobTitle }}</td>
+              <td><a class="email" [href]="'mailto:' + employee.email">{{ employee.email }}</a></td>
+              <td class="align-right salary">
+                @if (employee.salaryHidden) {
+                  <span class="salary-hidden"><span aria-hidden="true">🔒</span> {{ i18n.t('directory.salaryHidden') }}</span>
+                } @else if (employee.salary === null) {
+                  <span class="salary-hidden">{{ i18n.t('directory.salaryNone') }}</span>
+                } @else {
+                  {{ employee.salary | number: '1.0-0' : i18n.locale() }}
+                }
+              </td>
+              <td class="row-actions">
+                @if (employee.canEdit) {
+                  <button type="button" class="icon-action" (click)="ui.openEdit(employee)" [attr.aria-label]="i18n.t('directory.edit', { name: fullName(employee) })">✎</button>
+                  <button type="button" class="icon-action delete-action" (click)="pendingDelete.set(employee)" [attr.aria-label]="i18n.t('directory.delete', { name: fullName(employee) })">×</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <ul class="employee-grid">
+      @for (employee of store.filtered(); track employee.id) {
+        <li class="employee-card">
+          <div class="employee-card-head">
+            <span [class]="'person-avatar color-' + avatarColor(employee)" aria-hidden="true">{{ initials(employee) }}</span>
+            <div><h3>{{ fullName(employee) }}</h3><small>{{ employee.jobTitle }}</small></div>
+          </div>
+          <span class="department-chip">{{ employee.department }}</span>
+          <a class="email" [href]="'mailto:' + employee.email">{{ employee.email }}</a>
+          <div class="employee-card-foot">
+            <span>{{ i18n.t('directory.salary') }}
+              <b>
+                @if (employee.salaryHidden) { {{ i18n.t('directory.salaryHidden') }} }
+                @else if (employee.salary === null) { {{ i18n.t('directory.salaryNone') }} }
+                @else { {{ employee.salary | number: '1.0-0' : i18n.locale() }} }
+              </b>
+            </span>
+            @if (employee.canEdit) {
+              <div>
+                <button type="button" class="icon-action" (click)="ui.openEdit(employee)" [attr.aria-label]="i18n.t('directory.edit', { name: fullName(employee) })">✎</button>
+                <button type="button" class="icon-action delete-action" (click)="pendingDelete.set(employee)" [attr.aria-label]="i18n.t('directory.delete', { name: fullName(employee) })">×</button>
+              </div>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="panel-foot">
+    <span>{{ i18n.plural('directory.showing', store.filtered().length) }}</span>
+    <span>{{ i18n.t('directory.privacy') }}</span>
+  </div>
+</section>
+
+@if (pendingDelete(); as employee) {
+  <div class="modal-backdrop" (click)="pendingDelete.set(null)">
+    <section class="modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-text"
+             appDialogFocus (escape)="pendingDelete.set(null)" (click)="$event.stopPropagation()">
+      <h2 id="delete-title">{{ i18n.t('delete.title') }}</h2>
+      <p id="delete-text">{{ i18n.t('delete.text', { name: fullName(employee) }) }}</p>
+      <div class="modal-actions">
+        <button type="button" class="button secondary" autofocus (click)="pendingDelete.set(null)">{{ i18n.t('delete.keep') }}</button>
+        <button type="button" class="button danger" [disabled]="deleting()" (click)="confirmDelete()">{{ i18n.t('delete.confirm') }}</button>
+      </div>
+    </section>
+  </div>
+}
