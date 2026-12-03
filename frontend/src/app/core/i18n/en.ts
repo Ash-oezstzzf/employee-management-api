@@ -19,7 +19,7 @@ export const EN = {
   'nav.sampleWorkspace': 'Sample workspace',
   'nav.help': 'Help',
   'nav.signOut': 'Sign out',
-  'nav.switchLanguage': 'DE – Auf Deutsch wechseln',
+  'nav.language': 'Language',
   'footer.left': 'PeopleDesk · Employee directory',
   'footer.right': 'Powered by the Employee Management API',
 
@@ -83,7 +83,7 @@ export const EN = {
   'directory.unavailable': 'Directory unavailable',
   'directory.unavailableText': 'Check the connection and try again.',
   'directory.retry': 'Retry',
-  'directory.showing.one': 'Showing 1 employee',
+  'directory.showing.one': 'Showing {count} employee',
   'directory.showing.other': 'Showing {count} employees',
   'directory.privacy': 'Salaries are only shown to the person who added the record.',
   'directory.err.load': 'Could not load employees. Please try again.',
@@ -110,7 +110,7 @@ export const EN = {
 
   'departments.title': 'Departments',
   'departments.intro': 'Explore the teams represented in this workspace.',
-  'departments.count.one': '1 employee',
+  'departments.count.one': '{count} employee',
   'departments.count.other': '{count} employees',
   'departments.open': 'Open directory',
   'departments.empty': 'No departments yet',

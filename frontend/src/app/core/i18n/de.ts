@@ -21,7 +21,7 @@ export const DE: Record<TranslationKey, string> = {
   'nav.sampleWorkspace': 'Beispiel-Arbeitsbereich',
   'nav.help': 'Hilfe',
   'nav.signOut': 'Abmelden',
-  'nav.switchLanguage': 'EN – Switch to English',
+  'nav.language': 'Sprache',
   'footer.left': 'PeopleDesk · Mitarbeiterverzeichnis',
   'footer.right': 'Betrieben mit der Employee Management API',
 
@@ -85,7 +85,7 @@ export const DE: Record<TranslationKey, string> = {
   'directory.unavailable': 'Verzeichnis nicht verfügbar',
   'directory.unavailableText': 'Prüfen Sie die Verbindung und versuchen Sie es erneut.',
   'directory.retry': 'Erneut versuchen',
-  'directory.showing.one': '1 Mitarbeiter angezeigt',
+  'directory.showing.one': '{count} Mitarbeiter angezeigt',
   'directory.showing.other': '{count} Mitarbeiter angezeigt',
   'directory.privacy': 'Gehälter sieht nur die Person, die den Datensatz angelegt hat.',
   'directory.err.load': 'Mitarbeiter konnten nicht geladen werden. Bitte versuchen Sie es erneut.',
@@ -112,7 +112,7 @@ export const DE: Record<TranslationKey, string> = {
 
   'departments.title': 'Abteilungen',
   'departments.intro': 'Entdecken Sie die Teams in diesem Arbeitsbereich.',
-  'departments.count.one': '1 Mitarbeiter',
+  'departments.count.one': '{count} Mitarbeiter',
   'departments.count.other': '{count} Mitarbeiter',
   'departments.open': 'Im Verzeichnis öffnen',
   'departments.empty': 'Noch keine Abteilungen',
