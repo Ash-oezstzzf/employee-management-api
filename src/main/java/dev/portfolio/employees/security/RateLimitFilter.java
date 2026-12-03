@@ -1,0 +1,75 @@
+package dev.portfolio.employees.security;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.time.Duration;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+/**
+ * Fixed-window limits per client IP: a tight one for sign-in, a looser one for the rest of the API, and an
+ * hourly cap on new accounts against sign-up bots. The client IP comes from the trusted proxy's
+ * X-Forwarded-For (server.forward-headers-strategy=native), never from a header the client could fake.
+ * In memory, so it protects one instance; scaling out would need a shared store such as Redis.
+ */
+class RateLimitFilter extends OncePerRequestFilter {
+
+    private static final int MAX_TRACKED_KEYS = 10_000;
+
+    record Limit(String name, int max, Duration window) {
+    }
+
+    private record Window(long startedAt, int count) {
+    }
+
+    private final Limit auth;
+    private final Limit api;
+    private final Limit signup;
+    private final Map<String, Window> windows = new ConcurrentHashMap<>();
+
+    RateLimitFilter(int authPerMinute, int apiPerMinute, int signupsPerHour) {
+        this.auth = new Limit("auth", authPerMinute, Duration.ofMinutes(1));
+        this.api = new Limit("api", apiPerMinute, Duration.ofMinutes(1));
+        this.signup = new Limit("signup", signupsPerHour, Duration.ofHours(1));
+    }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return !request.getRequestURI().startsWith("/api/");
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+            throws ServletException, IOException {
+        String path = request.getRequestURI();
+        String client = request.getRemoteAddr();
+        boolean allowed = path.startsWith("/api/auth/") ? hit(client, auth) : hit(client, api);
+        if (allowed && "POST".equals(request.getMethod()) && path.equals("/api/auth/register")) {
+            allowed = hit(client, signup);
+        }
+        if (!allowed) {
+            response.setStatus(429);
+            response.setHeader("Retry-After", "60");
+            JsonErrors.write(response, "Too many requests. Try again shortly.");
+            return;
+        }
+        chain.doFilter(request, response);
+    }
+
+    private boolean hit(String client, Limit limit) {
+        long now = System.currentTimeMillis();
+        long window = limit.window().toMillis();
+        Window current = windows.compute(client + ":" + limit.name(), (key, previous) ->
+                previous == null || now - previous.startedAt() > window
+                        ? new Window(now, 1)
+                        : new Window(previous.startedAt(), previous.count() + 1));
+        if (windows.size() > MAX_TRACKED_KEYS) {
+            windows.entrySet().removeIf(entry -> now - entry.getValue().startedAt() > Duration.ofHours(2).toMillis());
+        }
+        return current.count() <= limit.max();
+    }
+}
