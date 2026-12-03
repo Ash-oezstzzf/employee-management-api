@@ -14,7 +14,7 @@ A sample Spring Boot REST API for a small HR team to maintain employee records. 
 mvn spring-boot:run
 ```
 
-The API is available at `http://localhost:8080/api/employees`; interactive API documentation is at `http://localhost:8080/docs`.
+The API is available at `http://localhost:8080/api/employees`; interactive API documentation is at `http://localhost:8080/docs` when `API_DOCS_ENABLED=true` is set in your local `.env` (it is off by default so production does not publish the API map).
 
 ## Run the Employee Directory frontend
 
