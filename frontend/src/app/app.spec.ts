@@ -1,0 +1,256 @@
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ApplicationRef } from '@angular/core';
+import { bootstrapApplication } from '@angular/platform-browser';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { AppComponent } from './app.component';
+import { appConfig } from './app.config';
+import { Employee } from './core/employees/employee.model';
+
+/**
+ * End-to-end style tests: the real application (router, lazy routes, guards, interceptor, zoneless
+ * change detection) bootstrapped exactly like main.ts, with only the HTTP backend faked.
+ */
+const employees: Employee[] = [
+  { id: 'a-1', firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.test', department: 'Engineering', jobTitle: 'Engineer', salary: 90000, salaryHidden: false, canEdit: true },
+  { id: 'b-2', firstName: 'Grace', lastName: 'Hopper', email: 'grace@example.test', department: 'Research', jobTitle: 'Scientist', salary: null, salaryHidden: true, canEdit: false }
+];
+
+let appRef: ApplicationRef;
+let http: HttpTestingController;
+
+const session = { email: 'tester@example.test', role: 'USER', expiresAt: '2030-01-01T00:00:00Z' };
+
+/** Boots the app; the route guards ask the server for the session first, answered here. */
+async function start(path: string, signedIn: boolean): Promise<void> {
+  history.replaceState({}, '', path);
+  document.body.appendChild(document.createElement('app-root'));
+  appRef = await bootstrapApplication(AppComponent, { providers: [...appConfig.providers, provideHttpClientTesting()] });
+  http = appRef.injector.get(HttpTestingController);
+  // Not stable() here: the app cannot become stable while the session check is still unanswered.
+  for (let i = 0; i < 5; i++) await new Promise(resolve => setTimeout(resolve));
+  const check = http.expectOne('/api/auth/session');
+  if (signedIn) check.flush(session);
+  else check.flush(null, { status: 204, statusText: 'No Content' });
+  await stable();
+}
+
+/** Starts signed in and answers the directory request. */
+async function startSignedIn(path = '/directory'): Promise<void> {
+  await start(path, true);
+  http.expectOne('/api/employees').flush(employees);
+  await stable();
+}
+
+/** Waits for lazy routes, deferred blocks, pending promises and the next render. */
+async function stable(): Promise<void> {
+  for (let i = 0; i < 5; i++) {
+    await new Promise(resolve => setTimeout(resolve));
+    await appRef.whenStable();
+  }
+}
+
+const page = () => document.querySelector('app-root') as HTMLElement;
+const $ = <T extends Element = HTMLElement>(selector: string) => page().querySelector<T>(selector);
+const $$ = (selector: string) => Array.from(page().querySelectorAll<HTMLElement>(selector));
+const text = () => page().textContent ?? '';
+const button = (label: string) => $$('button').find(b => b.textContent?.trim() === label || b.getAttribute('aria-label') === label) as HTMLButtonElement;
+
+function type(selector: string, value: string): void {
+  const input = $<HTMLInputElement>(selector)!;
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
+  input.dispatchEvent(new Event('blur'));
+}
+
+describe('PeopleDesk app', () => {
+  beforeEach(() => localStorage.setItem('peopledesk-lang', 'en'));
+
+  afterEach(() => {
+    http.verify();
+    appRef.destroy();
+    document.querySelector('app-root')?.remove();
+  });
+
+  it('sends signed-out visitors to the sign-in page', async () => {
+    await start('/directory', false);
+    expect(location.pathname).toBe('/login');
+    expect($('h1')?.textContent).toContain('Welcome back');
+  });
+
+  it('validates the form before calling the API, then shows the server error', async () => {
+    await start('/login', false);
+    $<HTMLButtonElement>('button[type=submit]')!.click();
+    await stable();
+    expect(text()).toContain('Enter your email address.');
+    http.expectNone('/api/auth/login');
+
+    type('#email', 'nobody@example.test');
+    type('#password', 'wrong-password-123');
+    $<HTMLButtonElement>('button[type=submit]')!.click();
+    await stable();
+    http.expectOne('/api/auth/login').flush({}, { status: 401, statusText: 'Unauthorized' });
+    await stable();
+    expect($('.error')?.textContent).toContain('Email or password is incorrect.');
+  });
+
+  it('registers with the honeypot field, then opens the directory', async () => {
+    await start('/login', false);
+    $<HTMLButtonElement>('.auth-switch')!.click();
+    await stable();
+    type('#email', 'new.user@example.test');
+    type('#password', 'long-enough-password');
+    $<HTMLButtonElement>('button[type=submit]')!.click();
+    await stable();
+    const register = http.expectOne('/api/auth/register');
+    expect(register.request.body).toEqual({ email: 'new.user@example.test', password: 'long-enough-password', website: '' });
+    register.flush(session, { status: 201, statusText: 'Created' });
+    await stable();
+
+    const list = http.expectOne('/api/employees');
+    expect(list.request.headers.has('Authorization')).toBe(false);
+    list.flush(employees);
+    await stable();
+    expect(location.pathname).toBe('/directory');
+    expect(text()).toContain('Ada Lovelace');
+  });
+
+  it('shows hidden salaries as hidden and offers editing only on own records', async () => {
+    await startSignedIn();
+    expect(button('Edit Ada Lovelace')).toBeTruthy();
+    expect(button('Edit Grace Hopper')).toBeUndefined();
+    expect(button('Delete Grace Hopper')).toBeUndefined();
+    const graceRow = $$('tbody tr').find(row => row.textContent?.includes('Grace'))!;
+    expect(graceRow.textContent).toContain('Hidden');
+    expect(graceRow.textContent).not.toContain('null');
+    // The average only uses the salaries this user may see.
+    expect($$('.summary')[2].textContent).toContain('90,000');
+  });
+
+  it('filters by search text and department in the browser', async () => {
+    await startSignedIn();
+    type('.search input', 'scien');
+    await stable();
+    expect($$('tbody tr').length).toBe(1);
+    expect(text()).toContain('Grace Hopper');
+    type('.search input', '');
+    const select = $<HTMLSelectElement>('.department-filter select')!;
+    select.value = 'Engineering';
+    select.dispatchEvent(new Event('change'));
+    await stable();
+    expect($$('tbody tr').map(row => row.textContent)).toEqual([expect.stringContaining('Ada')]);
+    http.expectNone('/api/employees');
+  });
+
+  it('adds an employee through the typed form and lists it in name order', async () => {
+    await startSignedIn();
+    button('＋ Add employee').click();
+    await stable();
+    const dialog = $('[role=dialog]')!;
+    expect(dialog.textContent).toContain('Add employee');
+    expect(document.activeElement?.id).toBe('firstName');
+
+    $<HTMLButtonElement>('[role=dialog] button[type=submit]')!.click();
+    await stable();
+    expect(dialog.textContent).toContain('This field is required.');
+    http.expectNone('/api/employees');
+
+    type('#firstName', 'Alan');
+    type('#lastName', 'Turing');
+    type('#email', 'alan@example.test');
+    type('#department', 'Research');
+    type('#jobTitle', 'Mathematician');
+    type('#salary', '1.234');
+    $<HTMLButtonElement>('[role=dialog] button[type=submit]')!.click();
+    await stable();
+    expect(dialog.textContent).toContain('at most 2 decimals');
+    type('#salary', '75000');
+    $<HTMLButtonElement>('[role=dialog] button[type=submit]')!.click();
+    await stable();
+
+    const create = http.expectOne(request => request.method === 'POST' && request.url === '/api/employees');
+    expect(create.request.body).toEqual({ firstName: 'Alan', lastName: 'Turing', email: 'alan@example.test', department: 'Research', jobTitle: 'Mathematician', salary: 75000 });
+    create.flush({ ...create.request.body, id: 'c-3', salaryHidden: false, canEdit: true }, { status: 201, statusText: 'Created' });
+    await stable();
+    expect($('[role=dialog]')).toBeNull();
+    expect($$('tbody th b').map(cell => cell.textContent?.trim())).toEqual(['Grace Hopper', 'Ada Lovelace', 'Alan Turing']);
+    expect($('.toast')?.textContent).toContain('Employee added to the directory.');
+  });
+
+  it('explains a duplicate email from the server inside the form', async () => {
+    await startSignedIn();
+    button('Edit Ada Lovelace').click();
+    await stable();
+    expect($<HTMLInputElement>('#email')!.value).toBe('ada@example.test');
+    type('#email', 'grace@example.test');
+    $<HTMLButtonElement>('[role=dialog] button[type=submit]')!.click();
+    await stable();
+    http.expectOne('/api/employees/a-1').flush({ error: 'exists' }, { status: 409, statusText: 'Conflict' });
+    await stable();
+    expect($('.form-error')?.textContent).toContain('That email address is already in use.');
+  });
+
+  it('asks for confirmation before deleting, and Escape cancels', async () => {
+    await startSignedIn();
+    button('Delete Ada Lovelace').click();
+    await stable();
+    const dialog = $('[role=alertdialog]')!;
+    expect(dialog.textContent).toContain('Ada Lovelace');
+    expect(document.activeElement?.textContent).toContain('Keep record');
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await stable();
+    expect($('[role=alertdialog]')).toBeNull();
+    http.expectNone('/api/employees/a-1');
+
+    button('Delete Ada Lovelace').click();
+    await stable();
+    $<HTMLButtonElement>('.button.danger')!.click();
+    await stable();
+    http.expectOne('/api/employees/a-1').flush(null, { status: 204, statusText: 'No Content' });
+    await stable();
+    expect($('tbody')?.textContent).not.toContain('Ada Lovelace');
+    expect($('.toast')?.textContent).toContain('Ada Lovelace was removed.');
+  });
+
+  it('opens a department from the departments page as a directory filter', async () => {
+    await startSignedIn('/departments');
+    expect(document.title).toBe('Departments | PeopleDesk');
+    $$('.department-card').find(card => card.textContent?.includes('Research'))!.click();
+    await stable();
+    expect(location.pathname).toBe('/directory');
+    expect($<HTMLSelectElement>('.department-filter select')!.value).toBe('Research');
+    expect($$('tbody tr').length).toBe(1);
+  });
+
+  it('switches the whole interface to German and back', async () => {
+    await startSignedIn();
+    button('DE – Auf Deutsch wechseln').click();
+    await stable();
+    expect(document.documentElement.lang).toBe('de');
+    expect(text()).toContain('Mitarbeiterverzeichnis');
+    expect(text()).toContain('Verborgen');
+    expect($$('.summary')[2].textContent).toContain('90.000');
+    expect(document.title).toBe('Verzeichnis | PeopleDesk');
+    button('EN – Switch to English').click();
+    await stable();
+    expect(text()).toContain('Employee directory');
+  });
+
+  it('signs out through the server and forgets the directory', async () => {
+    await startSignedIn();
+    button('Sign out').click();
+    const logout = http.expectOne('/api/auth/logout');
+    expect(logout.request.method).toBe('POST');
+    logout.flush(null, { status: 204, statusText: 'No Content' });
+    await stable();
+    expect(location.pathname).toBe('/login');
+    expect(text()).not.toContain('Ada Lovelace');
+  });
+
+  it('signs the user out and explains why when the session expires', async () => {
+    await start('/directory', true);
+    http.expectOne('/api/employees').flush({}, { status: 401, statusText: 'Unauthorized' });
+    await stable();
+    expect(location.pathname).toBe('/login');
+    expect($('.notice')?.textContent).toContain('Your session expired');
+  });
+});

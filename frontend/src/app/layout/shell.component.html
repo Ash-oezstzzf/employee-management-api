@@ -1,0 +1,46 @@
+<div class="app-shell">
+  <a class="skip-link" href="#main-content">{{ i18n.t('nav.skip') }}</a>
+  <aside class="sidebar">
+    <a class="brand" routerLink="/directory">
+      <span class="brand-icon" aria-hidden="true">p</span><span>people<span class="brand-light">desk</span></span>
+    </a>
+    <p class="side-label" aria-hidden="true">{{ i18n.t('nav.section') }}</p>
+    <nav [attr.aria-label]="i18n.t('nav.workspace')">
+      <a class="side-link" routerLink="/directory" routerLinkActive="selected" ariaCurrentWhenActive="page"><span aria-hidden="true">▦</span> {{ i18n.t('nav.directory') }}</a>
+      <a class="side-link" routerLink="/departments" routerLinkActive="selected" ariaCurrentWhenActive="page"><span aria-hidden="true">◫</span> {{ i18n.t('nav.departments') }}</a>
+      <a class="side-link" routerLink="/reports" routerLinkActive="selected" ariaCurrentWhenActive="page"><span aria-hidden="true">▤</span> {{ i18n.t('nav.reports') }}</a>
+    </nav>
+    <div class="side-foot">
+      <div class="avatar" aria-hidden="true">{{ userInitials() }}</div>
+      <div><b>{{ i18n.t('nav.team') }}</b><small>{{ userEmail() }}</small></div>
+    </div>
+  </aside>
+
+  <main id="main-content" tabindex="-1">
+    <header class="topbar">
+      <nav class="breadcrumbs" [attr.aria-label]="i18n.t('nav.breadcrumb')">
+        {{ i18n.t('nav.crumbWorkspace') }} <span aria-hidden="true">/</span> {{ i18n.t('nav.crumbPeople') }} <span aria-hidden="true">/</span>
+        <b aria-current="page">{{ i18n.t(section()) }}</b>
+      </nav>
+      <div class="top-actions">
+        <button type="button" class="top-button" [attr.aria-label]="i18n.t('nav.switchLanguage')" (click)="i18n.toggle()">{{ i18n.lang() === 'en' ? 'DE' : 'EN' }}</button>
+        <button type="button" class="top-button" (click)="ui.helpOpen.set(true)"><span aria-hidden="true">?</span> {{ i18n.t('nav.help') }}</button>
+        <button type="button" class="top-button" (click)="signOut()">{{ i18n.t('nav.signOut') }}</button>
+      </div>
+    </header>
+    <router-outlet />
+    <footer><span>{{ i18n.t('footer.left') }}</span><span>{{ i18n.t('footer.right') }}</span></footer>
+  </main>
+
+  @if (ui.form() !== undefined) {
+    @defer (on immediate) {
+      <app-employee-form-dialog [employee]="ui.form() ?? null" (closed)="ui.closeForm()" />
+    }
+  }
+  @if (ui.helpOpen()) {
+    @defer (on immediate) {
+      <app-help-dialog (closed)="ui.helpOpen.set(false)" />
+    }
+  }
+  <div class="toast" role="status" aria-live="polite" [class.visible]="ui.notice()">{{ ui.notice() }}</div>
+</div>

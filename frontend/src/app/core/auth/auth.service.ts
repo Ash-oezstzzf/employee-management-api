@@ -1,0 +1,86 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { TranslationKey } from '../i18n/en';
+
+export type AuthMode = 'login' | 'register';
+
+/** What the app knows about the signed-in user. The token itself is never visible to scripts. */
+export interface Session {
+  email: string;
+  role: 'USER' | 'ADMIN';
+  expiresAt: string;
+}
+
+/** Result of a sign-in or registration attempt. */
+export type AuthResult = { ok: true } | { ok: false; message: TranslationKey };
+
+/**
+ * Holds the current session as a signal.
+ * Security note: the server keeps the session token in an HttpOnly, Secure, SameSite=Strict cookie, so
+ * neither this code nor an injected script can read it, and nothing is kept in local or session storage.
+ * Requests that change data carry the CSRF token (Angular's HttpClient sends X-XSRF-TOKEN automatically).
+ */
+@Injectable({ providedIn: 'root' })
+export class AuthService {
+  private readonly http = inject(HttpClient);
+  private readonly _session = signal<Session | null>(null);
+  private restored: Promise<void> | null = null;
+
+  readonly session = this._session.asReadonly();
+  readonly isAuthenticated = computed(() => this._session() !== null);
+
+  /** Asks the server once whether the browser has a valid session (used by the route guards). */
+  restore(): Promise<void> {
+    this.restored ??= firstValueFrom(this.http.get<Session | null>('/api/auth/session')).then(
+      session => this._session.set(session ?? null),
+      () => this._session.set(null)
+    );
+    return this.restored;
+  }
+
+  async authenticate(mode: AuthMode, email: string, password: string, website = ''): Promise<AuthResult> {
+    const body = mode === 'register' ? { email: email.trim(), password, website } : { email: email.trim(), password };
+    try {
+      const session = await firstValueFrom(this.http.post<Session>(`/api/auth/${mode}`, body));
+      this._session.set(session);
+      this.restored = Promise.resolve();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, message: authErrorMessage(error, mode) };
+    }
+  }
+
+  /** Ends the session on the server (which clears the cookie) and locally. */
+  async signOut(): Promise<void> {
+    this.forget();
+    try {
+      await firstValueFrom(this.http.post<void>('/api/auth/logout', null));
+    } catch {
+      // The local session is gone either way; the cookie expires on its own within the hour.
+    }
+  }
+
+  /** Drops the local session without calling the server, e.g. after the server rejected the cookie. */
+  forget(): void {
+    this._session.set(null);
+    this.restored = Promise.resolve();
+  }
+}
+
+/** Maps API errors to messages that do not reveal whether an account exists (except on register). */
+export function authErrorMessage(error: unknown, mode: AuthMode): TranslationKey {
+  const status = error instanceof HttpErrorResponse ? error.status : 0;
+  switch (status) {
+    case 429:
+      return 'auth.err.tooMany';
+    case 409:
+      return 'auth.err.exists';
+    case 400:
+      return 'auth.err.invalid';
+    case 0:
+      return 'auth.err.offline';
+    default:
+      return mode === 'login' ? 'auth.err.login' : 'auth.err.register';
+  }
+}
