@@ -44,7 +44,7 @@ test.describe('Working with the directory', () => {
     await page.getByRole('link', { name: 'Departments' }).click();
     await page.getByRole('button', { name: new RegExp(department) }).click();
     await expect(page).toHaveURL(/\/directory$/);
-    await expect(page.getByRole('combobox')).toHaveValue(department);
+    await expect(page.getByRole('combobox', { name: 'Department' })).toHaveValue(department);
     await expect(page.locator('tbody tr')).toHaveCount(1);
   });
 

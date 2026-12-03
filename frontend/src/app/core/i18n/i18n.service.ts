@@ -2,19 +2,38 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { DE } from './de';
 import { EN, TranslationKey } from './en';
+import { ES } from './es';
+import { FR } from './fr';
+import { HI } from './hi';
+import { IT } from './it';
 
-export type Lang = 'en' | 'de';
+/** The interface languages, each named in its own language, with the locale used for numbers. */
+export const LANGUAGES = [
+  { code: 'en', name: 'English', locale: 'en-US' },
+  { code: 'de', name: 'Deutsch', locale: 'de-DE' },
+  { code: 'fr', name: 'Français', locale: 'fr-FR' },
+  { code: 'it', name: 'Italiano', locale: 'it-IT' },
+  { code: 'es', name: 'Español', locale: 'es-ES' },
+  { code: 'hi', name: 'हिन्दी', locale: 'hi-IN' }
+] as const;
+
+export type Lang = (typeof LANGUAGES)[number]['code'];
 
 const STORAGE_KEY = 'peopledesk-lang';
-const DICTIONARIES: Record<Lang, Record<TranslationKey, string>> = { en: EN, de: DE };
+export const DICTIONARIES: Record<Lang, Record<TranslationKey, string>> = { en: EN, de: DE, fr: FR, it: IT, es: ES, hi: HI };
 
 /** Keys that come as a ".one" / ".other" pair, e.g. "directory.showing". */
 export type PluralBase = { [K in TranslationKey]: K extends `${infer Base}.one` ? Base : never }[TranslationKey];
 
+export function isLang(value: string | null | undefined): value is Lang {
+  return LANGUAGES.some(language => language.code === value);
+}
+
 /** Saved choice first, then the browser language, then English. */
 export function initialLanguage(saved: string | null, browser: string | undefined): Lang {
-  if (saved === 'en' || saved === 'de') return saved;
-  return browser?.toLowerCase().startsWith('de') ? 'de' : 'en';
+  if (isLang(saved)) return saved;
+  const prefix = browser?.toLowerCase().slice(0, 2);
+  return isLang(prefix) ? prefix : 'en';
 }
 
 /**
@@ -27,7 +46,8 @@ export class I18nService {
   private readonly document = inject(DOCUMENT);
   readonly lang = signal<Lang>(initialLanguage(readSaved(), this.document.defaultView?.navigator.language));
   /** Locale id for Angular's number pipe. */
-  readonly locale = computed(() => (this.lang() === 'de' ? 'de-DE' : 'en-US'));
+  readonly locale = computed(() => LANGUAGES.find(language => language.code === this.lang())!.locale);
+  private readonly pluralRules = computed(() => new Intl.PluralRules(this.locale()));
 
   constructor() {
     effect(() => {
@@ -41,19 +61,24 @@ export class I18nService {
     });
   }
 
+  /** Switches the interface language; unknown codes are ignored. */
+  use(lang: string): void {
+    if (isLang(lang)) this.lang.set(lang);
+  }
+
   t(key: TranslationKey, params?: Record<string, string | number>): string {
     const text = DICTIONARIES[this.lang()][key] ?? EN[key] ?? key;
     if (!params) return text;
     return text.replace(/\{(\w+)\}/g, (match, name: string) => (name in params ? String(params[name]) : match));
   }
 
-  /** Picks the singular or plural text for a count. */
+  /**
+   * Picks the singular or plural text for a count, by the language's own rules: French and Hindi
+   * use the singular for 0 as well, English and German do not.
+   */
   plural(base: PluralBase, count: number): string {
-    return this.t(`${base}.${count === 1 ? 'one' : 'other'}` as TranslationKey, { count });
-  }
-
-  toggle(): void {
-    this.lang.update(lang => (lang === 'en' ? 'de' : 'en'));
+    const form = this.pluralRules().select(count) === 'one' ? 'one' : 'other';
+    return this.t(`${base}.${form}` as TranslationKey, { count });
   }
 }
 

@@ -9,6 +9,7 @@ import { I18nService } from '../core/i18n/i18n.service';
 import { UiStateService } from '../core/ui/ui-state.service';
 import { EmployeeFormDialog } from '../features/employee-form/employee-form.dialog';
 import { HelpDialog } from '../features/help/help.dialog';
+import { LanguagePicker } from '../core/i18n/language-picker';
 
 const SECTIONS: Record<string, TranslationKey> = {
   '/directory': 'nav.directory',
@@ -19,7 +20,7 @@ const SECTIONS: Record<string, TranslationKey> = {
 /** Signed-in layout: sidebar navigation, top bar, the routed page and the shared dialogs. */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, EmployeeFormDialog, HelpDialog],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, EmployeeFormDialog, HelpDialog, LanguagePicker],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.component.html'
 })

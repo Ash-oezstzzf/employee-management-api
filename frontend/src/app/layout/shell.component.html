@@ -23,7 +23,7 @@
         <b aria-current="page">{{ i18n.t(section()) }}</b>
       </nav>
       <div class="top-actions">
-        <button type="button" class="top-button" [attr.aria-label]="i18n.t('nav.switchLanguage')" (click)="i18n.toggle()">{{ i18n.lang() === 'en' ? 'DE' : 'EN' }}</button>
+        <app-language-picker />
         <button type="button" class="top-button" (click)="ui.helpOpen.set(true)"><span aria-hidden="true">?</span> {{ i18n.t('nav.help') }}</button>
         <button type="button" class="top-button" (click)="signOut()">{{ i18n.t('nav.signOut') }}</button>
       </div>

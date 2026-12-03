@@ -36,7 +36,7 @@ input[aria-invalid=true]{border-color:#a63d2f!important}
 .auth-hint{color:#5f6f65;font-size:12px}.auth-card .field-error{font-size:12px;margin-top:-4px}
 .auth-card .error{font-size:12px;margin:0}
 .notice{margin:0;padding:10px 12px;border-radius:8px;background:#fff4e5;color:#7a4b00;font-size:12px}
-.lang-toggle{background:transparent;border:1px solid #c9d3ca;border-radius:8px;padding:6px 10px;color:#3f5247;font:600 12px inherit;letter-spacing:.5px;cursor:pointer}
+.lang-toggle{background:transparent;border:1px solid #c9d3ca;border-radius:8px;padding:6px 10px;color:#3f5247;font:600 12px Inter,"Segoe UI",Arial,sans-serif;letter-spacing:.3px;cursor:pointer}.lang-toggle:focus-visible{outline:2px solid #6c9a3f;outline-offset:2px}
 .trap{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .human-check{min-height:65px;margin:4px 0}

@@ -4,7 +4,7 @@
 [![CodeQL](https://github.com/Ash-oezstzzf/employee-management-api/actions/workflows/codeql.yml/badge.svg)](https://github.com/Ash-oezstzzf/employee-management-api/actions/workflows/codeql.yml)
 [![Container image scan](https://github.com/Ash-oezstzzf/employee-management-api/actions/workflows/image-scan.yml/badge.svg)](https://github.com/Ash-oezstzzf/employee-management-api/actions/workflows/image-scan.yml)
 
-An employee directory for a small HR team: search people, browse departments, export a CSV report, and keep salaries private. An Angular 22 app served by a Spring Boot 4 API on PostgreSQL, in English and German, accessible (WCAG 2.1 AA) and built to be safe on the public internet.
+An employee directory for a small HR team: search people, browse departments, export a CSV report, and keep salaries private. An Angular 22 app served by a Spring Boot 4 API on PostgreSQL, in six languages (English, German, French, Italian, Spanish and Hindi), accessible (WCAG 2.1 AA) and built to be safe on the public internet.
 
 **Live demo:** https://employee-directory-demo-6f32.onrender.com/. Create an account with any made-up email. The sample records are fictional and read-only; the ones you add are yours to edit. The demo runs on a free tier, so the first request after a quiet period takes about a minute.
 
@@ -18,7 +18,7 @@ An employee directory for a small HR team: search people, browse departments, ex
 
 - **Modern Angular:** standalone components, signals with a small signal store (`EmployeeStore`), zoneless change detection, lazy routes with functional guards, a functional HTTP interceptor, typed reactive forms with inline validation, and `@defer` for dialogs.
 - **Product details:** client-side search and department filters on computed signals; salaries hidden from everyone but the record's owner (and admins), enforced by the server; CSV export that defuses spreadsheet formula injection; card layout on phones.
-- **Internationalisation without a library:** typed EN/DE translations (a missing German text fails the build), German number formats, translated page titles.
+- **Internationalisation without a library:** typed translations in EN, DE, FR, IT, ES and HI (a missing text in any language fails the build), a language picker, plural rules per language (`Intl.PluralRules`), local number formats, translated page titles.
 - **Accessibility:** skip link, visible focus, dialogs that trap and return focus and close with Escape, labelled form errors, contrast checked with axe in every end-to-end run.
 - **Backend:** Spring Boot 4.2 and Spring Security 7, packages by feature, DTOs at the edge, Flyway migrations, Bean Validation, Micrometer metrics, and the schema tested on real PostgreSQL with Testcontainers.
 - **Security:** a session token in an HttpOnly `__Host-` cookie, CSRF tokens, a strict nonce-based CSP, account lockout, rate limits, Cloudflare Turnstile on sign-up, an audit log and record ownership. The threat model and an OWASP Top 10 mapping are in [SECURITY.md](SECURITY.md).

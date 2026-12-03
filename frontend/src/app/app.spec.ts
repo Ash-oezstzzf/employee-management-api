@@ -53,6 +53,11 @@ const page = () => document.querySelector('app-root') as HTMLElement;
 const $ = <T extends Element = HTMLElement>(selector: string) => page().querySelector<T>(selector);
 const $$ = (selector: string) => Array.from(page().querySelectorAll<HTMLElement>(selector));
 const text = () => page().textContent ?? '';
+const chooseLanguage = (code: string) => {
+  const picker = $<HTMLSelectElement>('.topbar .lang-toggle')!;
+  picker.value = code;
+  picker.dispatchEvent(new Event('change'));
+};
 const button = (label: string) => $$('button').find(b => b.textContent?.trim() === label || b.getAttribute('aria-label') === label) as HTMLButtonElement;
 
 function type(selector: string, value: string): void {
@@ -264,16 +269,43 @@ describe('PeopleDesk app', () => {
 
   it('switches the whole interface to German and back', async () => {
     await startSignedIn();
-    button('DE – Auf Deutsch wechseln').click();
+    chooseLanguage('de');
     await stable();
     expect(document.documentElement.lang).toBe('de');
     expect(text()).toContain('Mitarbeiterverzeichnis');
     expect(text()).toContain('Verborgen');
     expect($$('.summary')[2].textContent).toContain('90.000');
     expect(document.title).toBe('Verzeichnis | PeopleDesk');
-    button('EN – Switch to English').click();
+    chooseLanguage('en');
     await stable();
     expect(text()).toContain('Employee directory');
+  });
+
+  it('offers French, Italian, Spanish and Hindi with their own plural rules', async () => {
+    await startSignedIn();
+    const picker = $<HTMLSelectElement>('.topbar .lang-toggle')!;
+    expect([...picker.options].map(option => option.value)).toEqual(['en', 'de', 'fr', 'it', 'es', 'hi']);
+    expect(picker.closest('label')!.querySelector('.sr-only')!.textContent).toBe('Language');
+
+    chooseLanguage('fr');
+    await stable();
+    expect(document.documentElement.lang).toBe('fr');
+    expect(text()).toContain('Annuaire du personnel');
+    expect(document.title).toBe('Annuaire | PeopleDesk');
+
+    chooseLanguage('it');
+    await stable();
+    expect(text()).toContain('Rubrica del personale');
+
+    chooseLanguage('es');
+    await stable();
+    expect(text()).toContain('Directorio de personal');
+
+    chooseLanguage('hi');
+    await stable();
+    expect(document.documentElement.lang).toBe('hi');
+    expect(text()).toContain('कर्मचारी निर्देशिका');
+    expect($<HTMLSelectElement>('.topbar .lang-toggle')!.value).toBe('hi');
   });
 
   it('signs out through the server and forgets the directory', async () => {
