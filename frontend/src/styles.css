@@ -164,3 +164,89 @@ input[aria-invalid=true]{border-color:#a63d2f!important}
 @media (max-width:820px){.auth-screen.pd-auth{grid-template-columns:1fr;align-content:start}.pd-auth .auth-brand{padding:26px 24px;gap:12px}.pd-auth .auth-points,.pd-auth .org{display:none}.pd-auth .auth-pitch{font-size:24px;max-width:none}.auth-screen.pd-auth .auth-card{padding:24px 0 40px}}
 .lang-toggle option{background:#fff;color:#3a2330}
 [data-theme='dark'] .lang-toggle option{background:#271920;color:#f0e4e2}
+
+/* ---- Glass and depth -------------------------------------------------------------------------
+   Plum, amber and coral glows and a faint grid sit behind the signed-in app (.backdrop,
+   app.component.ts). The sidebar floats as a dark glass rail, the summary cards and panels are
+   frosted glass, and the glows drift by a fraction of the scroll position (--sy, set in
+   app.component.ts). Text colours were checked against the strongest glow, so contrast stays AA
+   without the blur too. Reduced motion: nothing moves. No backdrop-filter: solid panels. Forced
+   colours: no glows. */
+:root {
+  --glass: rgba(255, 255, 255, 0.66);
+  --glass-strong: rgba(255, 255, 255, 0.9);
+  --glass-line: rgba(53, 30, 43, 0.09);
+  --glass-shine: rgba(255, 255, 255, 0.75);
+  --glass-shadow: 0 1px 2px rgba(53, 30, 43, 0.04), 0 12px 32px rgba(53, 30, 43, 0.07);
+  --orb-plum: rgba(157, 72, 120, 0.13);
+  --orb-amber: rgba(242, 176, 74, 0.16);
+  --orb-coral: rgba(240, 128, 110, 0.11);
+  --grid-line: rgba(53, 30, 43, 0.045);
+  --rail-glass: rgba(62, 39, 52, 0.97);
+}
+:root[data-theme='dark'] {
+  --glass: rgba(39, 25, 32, 0.62);
+  --glass-strong: rgba(39, 25, 32, 0.9);
+  --glass-line: rgba(255, 255, 255, 0.07);
+  --glass-shine: rgba(255, 255, 255, 0.05);
+  --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 40px rgba(0, 0, 0, 0.35);
+  --orb-plum: rgba(190, 90, 150, 0.17);
+  --orb-amber: rgba(242, 176, 74, 0.1);
+  --orb-coral: rgba(240, 128, 110, 0.1);
+  --grid-line: rgba(255, 255, 255, 0.035);
+  --rail-glass: rgba(46, 28, 38, 0.86);
+}
+
+/* Behind everything: fixed to the viewport, below the page (z-index -1). */
+.backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.orb { position: absolute; width: var(--size); height: var(--size); border-radius: 50%; background: radial-gradient(circle at center, var(--tint) 0%, transparent 68%); }
+.orb-plum { --size: min(820px, 130vw); --tint: var(--orb-plum); right: -16%; top: -14%; }
+.orb-amber { --size: min(700px, 120vw); --tint: var(--orb-amber); left: 4%; top: 38%; }
+.orb-coral { --size: min(620px, 110vw); --tint: var(--orb-coral); right: 4%; top: 72%; }
+.grid-layer { position: absolute; inset: 0; background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px); background-size: 56px 56px; mask-image: linear-gradient(to bottom, #000 0, transparent 80%); -webkit-mask-image: linear-gradient(to bottom, #000 0, transparent 80%); }
+
+/* The sidebar floats as a dark glass rail (on phones it stays a slim bar at the edge). */
+.sidebar { background: var(--rail-glass); -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); }
+@media (min-width: 681px) {
+  .sidebar { inset: 12px auto 12px 12px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 18px 40px rgba(53, 30, 43, 0.22); }
+}
+@media (min-width: 981px) { main { margin-left: 262px; } .confirm-bar { left: calc(50% + 131px); } }
+@media (min-width: 681px) and (max-width: 980px) { main { margin-left: 214px; } .confirm-bar { left: calc(50% + 107px); } }
+
+/* Frosted panels */
+.summary, .directory-panel, .department-card, .employee-card,
+[data-theme='dark'] .summary, [data-theme='dark'] .directory-panel, [data-theme='dark'] .department-card, [data-theme='dark'] .employee-card {
+  background: var(--glass); border-color: var(--glass-line);
+  -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: inset 0 1px 0 var(--glass-shine), var(--glass-shadow);
+}
+.summary, .directory-panel { border-radius: 14px; }
+.department-card, .employee-card { border-radius: 12px; }
+.department-card:hover { box-shadow: inset 0 1px 0 var(--glass-shine), 0 18px 40px rgba(53, 30, 43, 0.12); }
+.topbar, [data-theme='dark'] .topbar { border-bottom-color: var(--glass-line); }
+
+/* Parallax (transforms only; --sy is unset, so 0, under reduced motion). */
+@media (prefers-reduced-motion: no-preference) {
+  .orb-plum { transform: translate3d(0, max(-260px, calc(var(--sy, 0) * -0.12px)), 0); }
+  .orb-amber { transform: translate3d(0, max(-260px, calc(var(--sy, 0) * -0.07px)), 0); }
+  .orb-coral { transform: translate3d(0, max(-260px, calc(var(--sy, 0) * -0.05px)), 0); }
+  .grid-layer { transform: translate3d(0, max(-400px, calc(var(--sy, 0) * -0.3px)), 0); }
+  /* Page changes cross-fade and the new page rises slightly (View Transitions, app.config.ts). */
+  ::view-transition-old(root) { animation: 160ms ease-out both vt-fade-out; }
+  ::view-transition-new(root) { animation: 260ms ease-out both vt-rise-in; }
+}
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-rise-in { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* Browsers without backdrop-filter get solid panels instead of see-through ones. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sidebar { background: #3e2734; }
+  .summary, .directory-panel, .department-card, .employee-card { background: #fff; }
+  [data-theme='dark'] .summary, [data-theme='dark'] .directory-panel, [data-theme='dark'] .department-card, [data-theme='dark'] .employee-card { background: #271920; }
+}
+@media (forced-colors: active) {
+  .backdrop { display: none; }
+}
