@@ -162,3 +162,5 @@ input[aria-invalid=true]{border-color:#a63d2f!important}
 .pd-auth .auth-top{justify-content:flex-end}
 .pd-auth .auth-card input{padding:13px;font-size:15px}
 @media (max-width:820px){.auth-screen.pd-auth{grid-template-columns:1fr;align-content:start}.pd-auth .auth-brand{padding:26px 24px;gap:12px}.pd-auth .auth-points,.pd-auth .org{display:none}.pd-auth .auth-pitch{font-size:24px;max-width:none}.auth-screen.pd-auth .auth-card{padding:24px 0 40px}}
+.lang-toggle option{background:#fff;color:#3a2330}
+[data-theme='dark'] .lang-toggle option{background:#271920;color:#f0e4e2}
