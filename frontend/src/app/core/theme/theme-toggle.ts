@@ -17,7 +17,7 @@ export class ThemeService {
     effect(() => {
       const theme = this.theme();
       this.document.documentElement.dataset['theme'] = theme;
-      this.document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#131413' : '#f5f7f5');
+      this.document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#1c0f15' : '#f5f7f5');
     });
   }
 
