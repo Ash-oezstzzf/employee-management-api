@@ -56,6 +56,10 @@ export const DE: Record<TranslationKey, string> = {
   'auth.err.offline': 'Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung.',
   'auth.err.login': 'E-Mail oder Passwort ist falsch.',
   'auth.err.register': 'Das Konto konnte nicht erstellt werden. Bitte versuchen Sie es erneut.',
+  'auth.err.demo': 'Die Demo konnte nicht gestartet werden. Bitte versuche es erneut.',
+  'login.demo': 'Demo ausprobieren',
+  'login.demoNote': 'Schau dir die App mit Beispieldaten an, ganz ohne Registrierung. Demo-Konten werden nach einem Tag gelöscht.',
+  'login.or': 'oder mit deinem Konto anmelden',
 
   'common.eyebrow': 'PERSONALWESEN',
   'common.addEmployee': 'Mitarbeiter hinzufügen',

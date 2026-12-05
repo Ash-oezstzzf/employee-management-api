@@ -56,6 +56,10 @@ export const FR: Record<TranslationKey, string> = {
   'auth.err.offline': 'Le serveur est injoignable. Vérifiez votre connexion et réessayez.',
   'auth.err.login': 'E-mail ou mot de passe incorrect.',
   'auth.err.register': 'Le compte n’a pas pu être créé. Veuillez réessayer.',
+  'auth.err.demo': 'La démo n’a pas pu démarrer. Veuillez réessayer.',
+  'login.demo': 'Essayer la démo',
+  'login.demoNote': 'Découvrez l’application avec des employés d’exemple, sans inscription. Les comptes de démo sont supprimés après un jour.',
+  'login.or': 'ou connectez-vous avec votre compte',
 
   'common.eyebrow': 'RESSOURCES HUMAINES',
   'common.addEmployee': 'Ajouter un employé',

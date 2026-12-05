@@ -250,3 +250,19 @@ input[aria-invalid=true]{border-color:#a63d2f!important}
 @media (forced-colors: active) {
   .backdrop { display: none; }
 }
+
+/* ---- "Try the demo" on the sign-in card ---- */
+.demo-entry { display: grid; gap: 8px; }
+.demo-button { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 2px solid #5e3a4e; border-radius: 10px; background: #fff1df; color: #3a2330; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; transition: background-color 0.15s ease, transform 0.15s ease; }
+.demo-button:hover { background: #ffe2bf; }
+.demo-button:focus-visible { outline: 3px solid #bc7a14; outline-offset: 2px; }
+.demo-button:disabled { opacity: 0.6; cursor: wait; }
+.demo-button span { font-size: 11px; }
+.demo-entry .auth-hint { margin: 0; }
+.auth-or { display: flex; align-items: center; gap: 10px; margin: 4px 0; color: #736766; font-size: 13px; }
+.auth-or::before, .auth-or::after { content: ''; flex: 1; height: 1px; background: #e1e7e1; }
+[data-theme='dark'] .demo-button { background: rgba(255, 213, 166, 0.1); border-color: #ffd5a6; color: #fde9d4; }
+[data-theme='dark'] .demo-button:hover { background: rgba(255, 213, 166, 0.18); }
+[data-theme='dark'] .auth-or { color: #bfaaa8; }
+[data-theme='dark'] .auth-or::before, [data-theme='dark'] .auth-or::after { background: #4c3c43; }
+@media (prefers-reduced-motion: no-preference) { .demo-button:hover { transform: translateY(-1px); } }

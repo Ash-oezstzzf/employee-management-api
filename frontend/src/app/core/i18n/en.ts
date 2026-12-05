@@ -54,6 +54,10 @@ export const EN = {
   'auth.err.offline': 'The server cannot be reached. Check your connection and try again.',
   'auth.err.login': 'Email or password is incorrect.',
   'auth.err.register': 'Could not create the account. Please try again.',
+  'auth.err.demo': 'The demo could not be started. Please try again.',
+  'login.demo': 'Try the demo',
+  'login.demoNote': 'Explore with sample employees, no sign-up needed. Demo accounts are deleted after a day.',
+  'login.or': 'or sign in with your account',
 
   'common.eyebrow': 'PEOPLE OPERATIONS',
   'common.addEmployee': 'Add employee',

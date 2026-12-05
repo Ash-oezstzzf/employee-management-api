@@ -1,5 +1,6 @@
 package dev.portfolio.employees.employee;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -8,6 +9,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface EmployeeRepository extends JpaRepository<Employee, Long> {
+
+    long deleteByOwnerIdIn(Collection<UUID> ownerIds);
 
     Optional<Employee> findByPublicId(UUID publicId);
 
