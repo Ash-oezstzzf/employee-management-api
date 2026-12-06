@@ -266,3 +266,15 @@ input[aria-invalid=true]{border-color:#a63d2f!important}
 [data-theme='dark'] .auth-or { color: #bfaaa8; }
 [data-theme='dark'] .auth-or::before, [data-theme='dark'] .auth-or::after { background: #4c3c43; }
 @media (prefers-reduced-motion: no-preference) { .demo-button:hover { transform: translateY(-1px); } }
+
+/* Email codes: verify, forgot and reset steps on the sign-in card */
+.code-fields { display: contents; }
+.auth-intro { margin: -6px 0 0; color: #5b4a49; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.auth-card .code-input { font: 700 24px/1.2 ui-monospace, 'Cascadia Mono', Consolas, monospace; letter-spacing: 0.45em; text-align: center; }
+.auth-link { justify-self: start; margin-top: 0; padding: 2px 0; border: 0; background: none; color: #5e3a4e; font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.auth-link.resend { justify-self: center; margin-top: -4px; }
+.auth-link:disabled { color: #786563; text-decoration: none; cursor: default; }
+.auth-card h1:focus { outline: none; }
+[data-theme='dark'] .auth-intro { color: #e3d3d1; }
+[data-theme='dark'] .auth-link { color: #e8b7b2; }
+[data-theme='dark'] .auth-link:disabled { color: #bfaaa8; }
