@@ -28,6 +28,11 @@ export const routes: Routes = [
         path: 'reports',
         title: 'title.reports',
         loadComponent: () => import('./features/reports/reports.page').then(m => m.ReportsPage)
+      },
+      {
+        path: 'account',
+        title: 'title.account',
+        loadComponent: () => import('./features/account/account.page').then(m => m.AccountPage)
       }
     ]
   },

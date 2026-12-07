@@ -15,7 +15,8 @@ import { ThemeToggle } from '../core/theme/theme-toggle';
 const SECTIONS: Record<string, TranslationKey> = {
   '/directory': 'nav.directory',
   '/departments': 'nav.departments',
-  '/reports': 'nav.reports'
+  '/reports': 'nav.reports',
+  '/account': 'nav.account'
 };
 
 /** Signed-in layout: sidebar navigation, top bar, the routed page and the shared dialogs. */

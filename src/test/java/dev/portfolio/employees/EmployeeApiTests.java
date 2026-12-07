@@ -216,7 +216,7 @@ class EmployeeApiTests {
     @Test
     void appRoutesServeTheAngularShellWithAFreshCspNonceButUnknownPathsStay404() throws Exception {
         Set<String> nonces = new HashSet<>();
-        String[] routes = {"/", "/login", "/directory", "/departments", "/reports", "/index.html"};
+        String[] routes = {"/", "/login", "/directory", "/departments", "/reports", "/account", "/index.html"};
         for (String route : routes) {
             var response = mvc.perform(get(route))
                     .andExpect(status().isOk())

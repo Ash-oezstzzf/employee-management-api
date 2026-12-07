@@ -45,4 +45,10 @@ test.describe('Accessibility (axe, WCAG 2.1 AA)', () => {
     await expect(page.getByRole('dialog', { name: 'Working with the directory' })).toBeVisible();
     await expectNoViolations(page, 'help dialog');
   });
+
+  test('account page', async ({ signedIn: page }) => {
+    await page.goto('/account');
+    await expect(page.getByRole('heading', { level: 1, name: 'Account security' })).toBeVisible();
+    await expectNoViolations(page, 'account page');
+  });
 });

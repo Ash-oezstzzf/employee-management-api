@@ -21,7 +21,7 @@ An employee directory for a small HR team: search people, browse departments, ex
 - **Internationalisation without a library:** typed translations in EN, DE, FR, IT, ES and HI (a missing text in any language fails the build), a language picker, plural rules per language (`Intl.PluralRules`), local number formats, translated page titles.
 - **Accessibility:** skip link, visible focus, dialogs that trap and return focus and close with Escape, labelled form errors, contrast checked with axe in every end-to-end run.
 - **Backend:** Spring Boot 4.2 and Spring Security 7, packages by feature, DTOs at the edge, Flyway migrations, Bean Validation, Micrometer metrics, and the schema tested on real PostgreSQL with Testcontainers.
-- **Security:** a session token in an HttpOnly `__Host-` cookie, CSRF tokens, a strict nonce-based CSP, account lockout, rate limits, Cloudflare Turnstile on sign-up, email confirmation and password reset with one-time codes, an audit log and record ownership. The threat model and an OWASP Top 10 mapping are in [SECURITY.md](SECURITY.md).
+- **Security:** a session token in an HttpOnly `__Host-` cookie, CSRF tokens, a strict nonce-based CSP, account lockout, rate limits, Cloudflare Turnstile on sign-up, email confirmation and password reset with one-time codes, sessions the server can end early (sign out, sign out everywhere, password change), a breached-password check, an audit log and record ownership. The threat model and an OWASP Top 10 mapping are in [SECURITY.md](SECURITY.md).
 
 ## Architecture
 
@@ -75,6 +75,7 @@ Optional settings:
 - Rate limits: `AUTH_RATE_LIMIT_PER_MINUTE` (default 10), `API_RATE_LIMIT_PER_MINUTE` (120), `SIGNUP_RATE_LIMIT_PER_HOUR` (5), `LOGIN_LOCKOUT_THRESHOLD` (5), `LOGIN_LOCKOUT_MINUTES` (15).
 - `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` switch on the Cloudflare Turnstile check on sign-up; without them it is off. See [SECURITY.md](SECURITY.md#operations).
 - `BREVO_API_KEY` and `MAIL_FROM` (a sender address verified in Brevo; `MAIL_FROM_NAME` defaults to PeopleDesk) switch on email codes: new accounts confirm their address with a 6-digit code, and "Forgot password?" appears on the sign-in page. Without them, sign-up signs straight in as before. For local development, `MAIL_LOG_ONLY=true` writes the emails to the log instead. `MAIL_RATE_LIMIT_PER_HOUR` (default 10) caps code requests per IP.
+- `BREACHED_PASSWORD_CHECK` (default `true`) refuses new passwords that appear in known data breaches, using the free Pwned Passwords range API (only a 5-character hash prefix leaves the server). Set it to `false` to work fully offline.
 
 ## Test
 
@@ -96,6 +97,8 @@ All endpoints under `/api/employees` need a session. Requests that change data m
 | `GET /api/auth/session`, `POST /api/auth/logout` | Current session (204 if none), sign out |
 | `POST /api/auth/verify-email`, `POST /api/auth/verify-email/resend` | Confirm a new account with the emailed code (signs in), ask for a new code |
 | `POST /api/auth/password/forgot`, `POST /api/auth/password/reset` | Email a reset code (same answer for every address), set a new password with it (signs in) |
+| `POST /api/account/password` | Change the password while signed in (current + new password); ends every other session and renews this one |
+| `POST /api/account/sign-out-everywhere` | End every session of the account, on every device |
 | `GET /api/auth/human-check` | Public Turnstile site key for the sign-up form (null when off) |
 | `GET /api/employees?q=&department=` | List, optionally searched by name, email or job title and filtered by department |
 | `GET /api/employees/{id}` | One record |

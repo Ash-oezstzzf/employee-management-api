@@ -22,7 +22,7 @@ public class IndexPageController {
 
     private volatile String template;
 
-    @GetMapping(value = {"/", "/index.html", "/login", "/directory", "/departments", "/reports"}, produces = MediaType.TEXT_HTML_VALUE)
+    @GetMapping(value = {"/", "/index.html", "/login", "/directory", "/departments", "/reports", "/account"}, produces = MediaType.TEXT_HTML_VALUE)
     public ResponseEntity<String> app(HttpServletRequest request) throws IOException {
         String page = template();
         if (page == null) {
