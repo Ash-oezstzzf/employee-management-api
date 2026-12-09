@@ -278,3 +278,41 @@ input[aria-invalid=true]{border-color:#a63d2f!important}
 [data-theme='dark'] .auth-intro { color: #e3d3d1; }
 [data-theme='dark'] .auth-link { color: #e8b7b2; }
 [data-theme='dark'] .auth-link:disabled { color: #bfaaa8; }
+
+/* ---- Phones: dialogs taller than the screen (a phone in landscape) scroll instead of hiding their
+   buttons; "safe" keeps the top of a tall dialog reachable. ---- */
+.modal-backdrop { overflow-y: auto; place-items: safe center; }
+/* The text buttons on the sign-in card are at least 24px tall to tap (WCAG 2.5.8). */
+.auth-switch, .auth-link { min-height: 24px; }
+.auth-link { padding: 3px 0; }
+
+/* ---- Narrow phones (a folded phone, or a phone zoomed to 200%) ---- */
+/* min(…, 100%) and minmax(0, …): the cards shrink to the screen instead of staying 220px or more. */
+.employee-grid, .department-grid { grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); }
+@media (max-width: 620px) {
+  .employee-grid, .department-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.employee-card, .department-card { min-width: 0; }
+.employee-card-head { min-width: 0; }
+.employee-card-head > div { min-width: 0; }
+/* Long names and email addresses wrap instead of pushing the page sideways. */
+.employee-card-head h3, .employee-card .email, .department-chip, .department-card-name { overflow-wrap: anywhere; min-width: 0; }
+.page-intro { flex-wrap: wrap; }
+/* Email links on their own line are at least 24px tall to tap (WCAG 2.5.8). */
+a.email { display: inline-block; padding-block: 4px; }
+/* Positioned, so the visually hidden labels inside the table stay inside its scroll box; without it
+   they escaped and widened the whole page on a landscape phone. */
+.table-wrap { position: relative; }
+.panel-head { flex-wrap: wrap; gap: 8px; }
+@media (max-width: 360px) {
+  /* Language, theme, help and sign-out wrap onto two lines instead of running off screen. */
+  .topbar { height: auto; min-height: 52px; padding-block: 6px; }
+  .top-actions { flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; }
+  /* The three counters stack and their text wraps. */
+  .summary-grid { grid-template-columns: minmax(0, 1fr); }
+  .summary { min-width: 0; overflow-wrap: anywhere; }
+  /* Report rows: the department name gets its own line, the bar and count share the next. */
+  .report-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
+  .report-row > span { grid-column: 1 / -1; overflow-wrap: anywhere; }
+  .report-panel { padding: 14px; }
+}
