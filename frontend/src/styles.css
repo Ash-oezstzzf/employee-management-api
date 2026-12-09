@@ -299,7 +299,7 @@ input[aria-invalid=true]{border-color:#a63d2f!important}
 .employee-card-head h3, .employee-card .email, .department-chip, .department-card-name { overflow-wrap: anywhere; min-width: 0; }
 .page-intro { flex-wrap: wrap; }
 /* Email links on their own line are at least 24px tall to tap (WCAG 2.5.8). */
-a.email { display: inline-block; padding-block: 4px; }
+a.email { display: inline-flex; align-items: center; min-height: 24px; }
 /* Positioned, so the visually hidden labels inside the table stay inside its scroll box; without it
    they escaped and widened the whole page on a landscape phone. */
 .table-wrap { position: relative; }
@@ -315,4 +315,8 @@ a.email { display: inline-block; padding-block: 4px; }
   .report-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
   .report-row > span { grid-column: 1 / -1; overflow-wrap: anywhere; }
   .report-panel { padding: 14px; }
+}
+/* Very narrow screens: a long word may break anywhere, so no single word widens the page. */
+@media (max-width: 360px) {
+  body { overflow-wrap: anywhere; }
 }
