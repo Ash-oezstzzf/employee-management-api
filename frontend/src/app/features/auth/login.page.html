@@ -1,5 +1,6 @@
 <main class="auth-screen pd-auth">
   <section class="auth-brand">
+    <div class="auth-brand-inner">
     <p class="auth-logo"><span class="brand-icon" aria-hidden="true">p</span><span>people<span class="brand-light">desk</span></span></p>
     <p class="auth-pitch">{{ i18n.t('login.pitch') }}</p>
     <ul class="auth-points">
@@ -7,12 +8,20 @@
       <li>{{ i18n.t('login.point2') }}</li>
       <li>{{ i18n.t('login.point3') }}</li>
     </ul>
-    <div class="org" aria-hidden="true">
-      <span class="node lead">AK</span>
-      <div class="org-row"><span class="node">MS</span><span class="node">LR</span><span class="node">SM</span></div>
-      <div class="org-row"><span class="node">NH</span><span class="node">JW</span><span class="node">EB</span><span class="node">TF</span></div>
+    <!-- A small, decorative preview of the directory (no text to translate: names, bars and team colours). -->
+    <div class="auth-preview" aria-hidden="true">
+      <div class="preview-search"><span class="preview-glass"></span><i></i></div>
+      <ul class="preview-list">
+        <li><span class="preview-avatar a1">AK</span><span class="preview-lines"><b>Aiko Kimura</b><i></i></span><span class="preview-team t1"></span></li>
+        <li><span class="preview-avatar a2">MS</span><span class="preview-lines"><b>Mateo Silva</b><i></i></span><span class="preview-team t2"></span></li>
+        <li><span class="preview-avatar a3">LR</span><span class="preview-lines"><b>Lena Richter</b><i></i></span><span class="preview-team t3"></span></li>
+        <li class="preview-dim"><span class="preview-avatar a4">NH</span><span class="preview-lines"><b>Nadia Hassan</b><i></i></span><span class="preview-team t1"></span></li>
+      </ul>
+      <div class="preview-stats"><span><b>128</b><i></i></span><span><b>9</b><i></i></span><span><b>6</b><i></i></span></div>
+    </div>
     </div>
   </section>
+  <div class="auth-side">
   <form class="auth-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <div class="auth-top">
       <app-language-picker light />
@@ -176,4 +185,5 @@
       <button class="auth-switch" type="button" (click)="go('login')">{{ i18n.t('login.back') }}</button>
     }
   </form>
+  </div>
 </main>

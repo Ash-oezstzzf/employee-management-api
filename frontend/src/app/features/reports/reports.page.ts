@@ -27,7 +27,7 @@ import { SummaryCardsComponent } from '../directory/summary-cards.component';
       </div>
       @for (item of store.departmentSummaries(); track item.name) {
         <div class="report-row">
-          <span>{{ item.name }}</span>
+          <span [title]="item.name">{{ item.name }}</span>
           <div class="report-track" aria-hidden="true"><i [style.width.%]="item.count / store.largestDepartment() * 100"></i></div>
           <b>{{ item.count }}</b>
         </div>

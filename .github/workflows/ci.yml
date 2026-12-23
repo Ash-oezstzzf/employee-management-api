@@ -7,6 +7,16 @@ on:
 permissions:
   contents: read
 jobs:
+  secrets:
+    # gitleaks (MIT) over the whole history: fails if a key, token or password was ever committed.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Scan for committed secrets
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0 git /repo --config /repo/.gitleaks.toml --redact --verbose
+
   verify:
     runs-on: ubuntu-latest
     steps:

@@ -1,0 +1,18 @@
+# gitleaks (MIT, https://github.com/gitleaks/gitleaks) runs in CI over the full git history.
+# Start from the built-in rules; allow only values that are placeholders or test-only by design.
+title = "PeopleDesk secret scanning"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Test fixtures, examples and the throwaway CI database"
+paths = [
+  '''^src/test/''',
+  '''^frontend/e2e/''',
+  '''\.spec\.ts$''',
+  '''\.env\.example$''',
+]
+regexes = [
+  '''ci-e2e-only-[a-z-]+''',
+]

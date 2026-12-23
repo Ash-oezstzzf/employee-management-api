@@ -43,6 +43,8 @@ Please open a [private security advisory](../../security/advisories/new) on this
 | A09 Security Logging and Alerting Failures | Request log with request id; separate `audit` logger; emails only as hashes in logs; no bodies, passwords, tokens, hashes or salaries logged; Micrometer counters for sign-ins, lockouts and directory changes | Code review |
 | A10 Mishandling of Exceptional Conditions | Central error handler: 4xx with a safe message, 5xx with only a request id; `/error` never shows stack traces | `ExposureTests` |
 
+Each category's evidence (files, tests, CI jobs) is listed in [docs/security/owasp-top10.md](docs/security/owasp-top10.md).
+
 The checks follow the intent of the OWASP ASVS level 1 requirements for session management (V3), access control (V4) and input validation (V5).
 
 ## Automated checks
@@ -57,6 +59,7 @@ The checks follow the intent of the OWASP ASVS level 1 requirements for session 
 | OWASP ZAP baseline (passive DAST) | `ci.yml` → e2e | a rule marked FAIL in `.zap/rules.tsv` triggers |
 | CodeQL (SAST, `security-extended`) | `codeql.yml` | results appear under Security → Code scanning |
 | Trivy image scan | `image-scan.yml` | a fixable HIGH or CRITICAL vulnerability is in the image |
+| Secret scanning (gitleaks, MIT) | `ci.yml` → secrets | a key, token or password appears anywhere in the git history (placeholders and test-only values are allowed in `.gitleaks.toml`) |
 | Dependabot | `.github/dependabot.yml` | opens weekly update pull requests |
 
 GitHub secret scanning is on for public repositories. Enabling **push protection** (Settings → Code security) additionally blocks pushes that contain secrets.
@@ -71,6 +74,12 @@ GitHub secret scanning is on for public repositories. Enabling **push protection
 - **Registration is open.** Sign-up needs a Cloudflare Turnstile token (verified on the server, failing closed if Cloudflare is unreachable), plus the honeypot and per-IP limits. Turnstile stops most automated sign-ups, not a determined person creating accounts by hand. It loads a script and a frame from `challenges.cloudflare.com` on the sign-up form only; the CSP admits exactly that origin, and only when the check is configured.
 - **Everyone signed in sees every record's name, email, department and job title.** This is a shared company directory by design; salaries, editing and deleting are restricted.
 - **No data retention or erasure workflow.** A real HR system would need deletion periods and subject-access exports (GDPR Art. 15–17); this demo holds fictional data only.
+
+## Monitoring
+
+Failed sign-ins are handled automatically. Each one is written to the `audit` log as `LOGIN_FAILED`. After 5 in a row, the account is locked for 15 minutes (`ACCOUNT_LOCKED`, counted in `peopledesk.auth.lockouts`), and the per-IP limit slows down guessing across accounts. So a spike is stopped without anyone watching.
+
+There is no paging alert. Render's free plan keeps recent logs but cannot alert on them, and the demo holds fictional data only. To check by hand, search the service's logs in the Render dashboard for `LOGIN_FAILED`, `ACCOUNT_LOCKED` and `429`. Many of them from one IP or against one account is a guessing attempt. A real deployment would ship the `audit` logger to a log store with an alert rule, such as more than 50 `LOGIN_FAILED` in 5 minutes.
 
 ## Operations
 

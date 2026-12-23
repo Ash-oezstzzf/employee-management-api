@@ -21,7 +21,7 @@ An employee directory for a small HR team: search people, browse departments, ex
 - **Internationalisation without a library:** typed translations in EN, DE, FR, IT, ES and HI (a missing text in any language fails the build), a language picker, plural rules per language (`Intl.PluralRules`), local number formats, translated page titles.
 - **Accessibility:** skip link, visible focus, dialogs that trap and return focus and close with Escape, labelled form errors, contrast checked with axe in every end-to-end run.
 - **Backend:** Spring Boot 4.2 and Spring Security 7, packages by feature, DTOs at the edge, Flyway migrations, Bean Validation, Micrometer metrics, and the schema tested on real PostgreSQL with Testcontainers.
-- **Security:** a session token in an HttpOnly `__Host-` cookie, CSRF tokens, a strict nonce-based CSP, account lockout, rate limits, Cloudflare Turnstile on sign-up, email confirmation and password reset with one-time codes, sessions the server can end early (sign out, sign out everywhere, password change), a breached-password check, an audit log and record ownership. The threat model and an OWASP Top 10 mapping are in [SECURITY.md](SECURITY.md).
+- **Security:** a session token in an HttpOnly `__Host-` cookie, CSRF tokens, a strict nonce-based CSP, account lockout, rate limits, Cloudflare Turnstile on sign-up, email confirmation and password reset with one-time codes, sessions the server can end early (sign out, sign out everywhere, password change), a breached-password check, an audit log and record ownership. The threat model is in [SECURITY.md](SECURITY.md), and the evidence for each OWASP Top 10 category in [docs/security/owasp-top10.md](docs/security/owasp-top10.md).
 
 ## Architecture
 
@@ -54,7 +54,7 @@ The API also serves the built Angular app, so everything runs on one origin with
 | Database | Testcontainers PostgreSQL 18 | Migrations, schema validation and search on real PostgreSQL |
 | End-to-end | Playwright | The real stack in a browser: sign-in, records, language switch, CSRF, cookie flags, forged tokens, stored XSS, CSP |
 | Accessibility | axe-core | WCAG 2.1 AA on every page and dialog |
-| Security scanning | CodeQL, Trivy, OWASP ZAP, Dependabot, `npm audit` | Code, container image, the running app and dependencies |
+| Security scanning | CodeQL, Trivy, OWASP ZAP, gitleaks, Dependabot, `npm audit` | Code, container image, the running app, the git history (secrets) and dependencies |
 
 CI runs all of them on every push.
 

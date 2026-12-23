@@ -40,6 +40,11 @@ export class DirectoryPage {
     this.store.department.set((event.target as HTMLSelectElement).value);
   }
 
+  protected clearFilters(): void {
+    this.store.query.set('');
+    this.store.department.set('');
+  }
+
   protected async confirmDelete(): Promise<void> {
     const employee = this.pendingDelete();
     if (!employee || this.deleting()) return;
