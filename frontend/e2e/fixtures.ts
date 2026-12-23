@@ -73,6 +73,12 @@ export async function openDirectory(page: Page): Promise<void> {
   await expect(page.locator('.directory-panel')).toHaveAttribute('aria-busy', 'false');
 }
 
+/** The table shows one page at a time, so a test looks a record up by search before checking it. */
+export async function findInDirectory(page: Page, text: string): Promise<void> {
+  await page.getByRole('searchbox').fill(text);
+  await expect(page.getByRole('rowheader', { name: new RegExp(text) }).first()).toBeVisible();
+}
+
 export interface NewEmployee {
   firstName?: string;
   lastName: string;

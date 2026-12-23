@@ -100,7 +100,9 @@ All endpoints under `/api/employees` need a session. Requests that change data m
 | `POST /api/account/password` | Change the password while signed in (current + new password); ends every other session and renews this one |
 | `POST /api/account/sign-out-everywhere` | End every session of the account, on every device |
 | `GET /api/auth/human-check` | Public Turnstile site key for the sign-up form (null when off) |
-| `GET /api/employees?q=&department=` | List, optionally searched by name, email or job title and filtered by department |
+| `GET /api/employees?q=&department=` | Every matching record (used for the CSV export), optionally searched by name, email or job title and filtered by department |
+| `GET /api/employees/page?q=&department=&sort=&direction=&page=&size=` | One page of the same search, for the directory table. `sort` is `name`, `department`, `jobTitle` or `email` (not salary, whose order would reveal hidden salaries); `page` counts from 0; `size` defaults to 25 and is cut to 100 |
+| `GET /api/employees/summary` | Totals for the whole directory: head count, people per department, and the average of the salaries the caller may see |
 | `GET /api/employees/{id}` | One record |
 | `POST /api/employees`, `PUT /api/employees/{id}`, `DELETE /api/employees/{id}` | Create, replace, delete (owner or admin) |
 | `GET /api/admin/accounts` | Accounts (admins only) |

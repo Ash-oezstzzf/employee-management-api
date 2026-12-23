@@ -1,7 +1,7 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { Employee, avatarColor, fullName, initials } from '../../core/employees/employee.model';
-import { EmployeeStore } from '../../core/employees/employee.store';
+import { EmployeeStore, PAGE_SIZES, SortColumn, SortDirection } from '../../core/employees/employee.store';
 import { TranslationKey } from '../../core/i18n/en';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { UiStateService } from '../../core/ui/ui-state.service';
@@ -26,6 +26,20 @@ export class DirectoryPage {
   protected readonly fullName = fullName;
   protected readonly initials = initials;
   protected readonly avatarColor = avatarColor;
+  protected readonly pageSizes = PAGE_SIZES;
+  protected readonly sortColumns: SortColumn[] = ['name', 'department', 'jobTitle', 'email'];
+  protected readonly directions: SortDirection[] = ['asc', 'desc'];
+  protected readonly columnLabels: Record<SortColumn, TranslationKey> = {
+    name: 'directory.col.employee', department: 'directory.col.department',
+    jobTitle: 'directory.col.jobTitle', email: 'directory.col.email'
+  };
+
+  /** Search waits for a short pause in typing, so one word is one request rather than one per letter. */
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.searchTimer));
+  }
 
   /** Short, readable reference instead of the full UUID. */
   protected shortId(employee: Employee): string {
@@ -33,16 +47,37 @@ export class DirectoryPage {
   }
 
   protected search(event: Event): void {
-    this.store.query.set((event.target as HTMLInputElement).value);
+    const value = (event.target as HTMLInputElement).value;
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => this.store.setQuery(value), 250);
   }
 
   protected filter(event: Event): void {
-    this.store.department.set((event.target as HTMLSelectElement).value);
+    this.store.setDepartment((event.target as HTMLSelectElement).value);
   }
 
   protected clearFilters(): void {
-    this.store.query.set('');
-    this.store.department.set('');
+    clearTimeout(this.searchTimer);
+    this.store.clearFilters();
+  }
+
+  protected chooseSort(event: Event): void {
+    const [column, direction] = (event.target as HTMLSelectElement).value.split(':') as [SortColumn, SortDirection];
+    this.store.setSort(column, direction);
+  }
+
+  protected choosePageSize(event: Event): void {
+    this.store.setPageSize(Number((event.target as HTMLSelectElement).value));
+  }
+
+  /** The aria-sort value of a column header: only the sorted column has one. */
+  protected ariaSort(column: SortColumn): string | null {
+    if (this.store.sort() !== column) return null;
+    return this.store.direction() === 'asc' ? 'ascending' : 'descending';
+  }
+
+  protected sortLabel(column: SortColumn, direction: SortDirection): string {
+    return this.i18n.t(`directory.sort.${direction}`, { column: this.i18n.t(`directory.sort.${column}`) });
   }
 
   protected async confirmDelete(): Promise<void> {

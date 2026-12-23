@@ -3,10 +3,16 @@ package dev.portfolio.employees.employee;
 import dev.portfolio.employees.security.CurrentUser;
 import dev.portfolio.employees.web.AuditLog;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +25,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class EmployeeService {
 
     static final int MAX_SEARCH_LENGTH = 100;
+    static final int DEFAULT_PAGE_SIZE = 25;
+    /** Larger requests are cut to this, so one call can never ask the database for the whole directory. */
+    static final int MAX_PAGE_SIZE = 100;
+    /** Keeps page * size far from integer overflow; no real directory has this many pages. */
+    static final int MAX_PAGE_NUMBER = 100_000;
 
     private final EmployeeRepository repository;
     private final MeterRegistry metrics;
@@ -35,6 +46,29 @@ public class EmployeeService {
         return repository.search(pattern(query), lowerOrNull(department)).stream()
                 .map(employee -> EmployeeResponse.from(employee, user))
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public EmployeePage page(String query, String department, String sort, String direction,
+                             Integer page, Integer size, CurrentUser user) {
+        int pageSize = size == null ? DEFAULT_PAGE_SIZE : Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
+        int pageNumber = page == null ? 0 : Math.min(Math.max(page, 0), MAX_PAGE_NUMBER);
+        Sort order = EmployeeSort.parse(sort).toSort(EmployeeSort.direction(direction));
+        Page<Employee> result = repository.searchPage(pattern(query), lowerOrNull(department),
+                PageRequest.of(pageNumber, pageSize, order));
+        return new EmployeePage(result.getContent().stream().map(employee -> EmployeeResponse.from(employee, user)).toList(),
+                pageNumber, pageSize, result.getTotalElements(), result.getTotalPages());
+    }
+
+    @Transactional(readOnly = true)
+    public DirectorySummary summary(CurrentUser user) {
+        List<DepartmentCount> departments = repository.countByDepartment().stream()
+                .sorted(Comparator.comparing(DepartmentCount::name, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+        long total = departments.stream().mapToLong(DepartmentCount::count).sum();
+        Double average = repository.averageVisibleSalary(user.admin(), user.id());
+        return new DirectorySummary(total, departments,
+                average == null ? null : BigDecimal.valueOf(average).setScale(2, RoundingMode.HALF_UP));
     }
 
     @Transactional(readOnly = true)

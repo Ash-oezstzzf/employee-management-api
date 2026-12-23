@@ -35,6 +35,27 @@ public class EmployeeController {
         return employees.find(q, department, user);
     }
 
+    /**
+     * One page of the directory: the same search and department filter, sorted by name, department, jobTitle or
+     * email (asc or desc). page counts from 0; size defaults to 25 and is cut to 100.
+     */
+    @GetMapping("/page")
+    public EmployeePage page(@RequestParam(required = false) String q,
+                             @RequestParam(required = false) String department,
+                             @RequestParam(required = false) String sort,
+                             @RequestParam(required = false) String direction,
+                             @RequestParam(required = false) Integer page,
+                             @RequestParam(required = false) Integer size,
+                             CurrentUser user) {
+        return employees.page(q, department, sort, direction, page, size, user);
+    }
+
+    /** Totals for the summary cards, the departments page and the report. */
+    @GetMapping("/summary")
+    public DirectorySummary summary(CurrentUser user) {
+        return employees.summary(user);
+    }
+
     @GetMapping("/{id}")
     public EmployeeResponse get(@PathVariable UUID id, CurrentUser user) {
         return employees.get(id, user);

@@ -1,4 +1,5 @@
-import { addEmployee, expect, newAccount, openDirectory, test, uniqueName } from './fixtures';
+import { readFile } from 'node:fs/promises';
+import { addEmployee, expect, findInDirectory, newAccount, openDirectory, test, uniqueName } from './fixtures';
 
 test.describe('Working with the directory', () => {
   test('adds, edits and deletes an employee', async ({ signedIn: page }) => {
@@ -28,7 +29,7 @@ test.describe('Working with the directory', () => {
     await openDirectory(page);
     await addEmployee(page, { lastName });
     await page.reload();
-    await expect(page.getByRole('rowheader', { name: new RegExp(lastName) })).toBeVisible();
+    await findInDirectory(page, lastName);
   });
 
   test('finds employees by search, department and the departments page', async ({ signedIn: page }) => {
@@ -69,6 +70,7 @@ test.describe('Working with the directory', () => {
     const view = await colleagueContext.newPage();
     await view.addInitScript(() => localStorage.setItem('peopledesk-lang', 'en'));
     await view.goto('/directory');
+    await findInDirectory(view, lastName);
     const row = view.getByRole('row', { name: new RegExp(lastName) });
     await expect(row).toContainText('Hidden');
     await expect(row).not.toContainText('91,000');
@@ -85,5 +87,47 @@ test.describe('Working with the directory', () => {
       page.getByRole('button', { name: 'Download CSV' }).click()
     ]);
     expect(download.suggestedFilename()).toBe('people-report.csv');
+  });
+
+  test('pages and sorts on the server, and the CSV still has every record', async ({ signedIn: page, playwright, baseURL }) => {
+    test.slow();
+    const department = uniqueName('Paged');
+    const api = await playwright.request.newContext({ baseURL });
+    await newAccount(api);
+    // Signing in replaces the CSRF token; the next request hands out the new one.
+    await api.get('/api/auth/session');
+    const xsrf = (await api.storageState()).cookies.find(cookie => cookie.name === 'XSRF-TOKEN')!.value;
+    const lastNames = Array.from({ length: 27 }, (_, i) => `${department}n${String(i).padStart(2, '0')}`);
+    const created = await Promise.all(lastNames.map(lastName => api.post('/api/employees', {
+      headers: { 'X-XSRF-TOKEN': xsrf },
+      data: { firstName: 'Pia', lastName, email: `${lastName.toLowerCase()}@example.test`, department, jobTitle: 'Analyst', salary: null }
+    })));
+    expect(created.map(response => response.status())).toEqual(lastNames.map(() => 201));
+    await api.dispose();
+
+    await openDirectory(page);
+    await page.getByRole('combobox', { name: 'Department' }).selectOption(department);
+    await expect(page.locator('tbody tr')).toHaveCount(25);
+    const pager = page.getByRole('navigation', { name: 'Pages' });
+    await expect(pager).toContainText('Page 1 of 2');
+    await expect(page.getByText('1–25 of 27')).toBeVisible();
+    await pager.getByRole('button', { name: 'Next page' }).click();
+    await expect(page.locator('tbody tr')).toHaveCount(2);
+    await expect(page.getByText('26–27 of 27')).toBeVisible();
+    await expect(pager.getByRole('button', { name: 'Next page' })).toBeDisabled();
+
+    // Sorting starts again at the first page, now from the other end.
+    await page.getByRole('columnheader', { name: /employee/i }).getByRole('button').click();
+    await expect(page.getByRole('columnheader', { name: /employee/i })).toHaveAttribute('aria-sort', 'descending');
+    await expect(pager).toContainText('Page 1 of 2');
+    await expect(page.getByRole('rowheader').first()).toContainText(lastNames[26]);
+
+    await page.getByRole('link', { name: 'Reports' }).click();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Download CSV' }).click()
+    ]);
+    const csv = await readFile(await download.path(), 'utf-8');
+    for (const lastName of lastNames) expect(csv).toContain(lastName);
   });
 });

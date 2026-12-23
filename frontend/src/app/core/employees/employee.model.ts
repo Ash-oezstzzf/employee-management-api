@@ -14,6 +14,31 @@ export interface Employee {
   canEdit: boolean;
 }
 
+/** Columns the server can sort by. Salary is not one: its order would reveal hidden salaries. */
+export type SortColumn = 'name' | 'department' | 'jobTitle' | 'email';
+export type SortDirection = 'asc' | 'desc';
+
+/** One page of the directory, as GET /api/employees/page returns it (page counts from 0). */
+export interface EmployeePage {
+  items: Employee[];
+  page: number;
+  size: number;
+  totalItems: number;
+  totalPages: number;
+}
+
+export interface DepartmentSummary {
+  name: string;
+  count: number;
+}
+
+/** Totals for the whole directory; the average covers only salaries this user may see (null when none). */
+export interface DirectorySummary {
+  totalEmployees: number;
+  departments: DepartmentSummary[];
+  averageSalary: number | null;
+}
+
 /** What the app sends to create or replace a record. */
 export type EmployeeInput = Pick<Employee, 'firstName' | 'lastName' | 'email' | 'department' | 'jobTitle' | 'salary'>;
 
@@ -28,10 +53,4 @@ export function initials(employee: Pick<Employee, 'firstName' | 'lastName'>): st
 /** One of five avatar colours, stable for each record. */
 export function avatarColor(employee: Pick<Employee, 'id'>): number {
   return employee.id.charCodeAt(0) % 5;
-}
-
-/** Directory order: last name, then first name, ignoring case and accents. */
-export function byName(a: Employee, b: Employee): number {
-  return a.lastName.localeCompare(b.lastName, undefined, { sensitivity: 'base' })
-    || a.firstName.localeCompare(b.firstName, undefined, { sensitivity: 'base' });
 }

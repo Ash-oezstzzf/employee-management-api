@@ -503,3 +503,27 @@ tbody tr:hover { background: color-mix(in srgb, var(--pd-accent) 5%, transparent
 @media (max-width: 680px) { .summary-glyph { display: none; } }
 /* Below 900px the sidebar already marks the current page, so the breadcrumbs give their room to the actions. */
 @media (max-width: 900px) { .breadcrumbs { display: none; } .topbar { justify-content: flex-end; } }
+
+/* Server-side sorting and paging */
+th[aria-sort] { color: var(--pd-accent); }
+.sort-button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 8px; margin: -4px -8px;
+  border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; letter-spacing: inherit;
+  text-transform: inherit; cursor: pointer; white-space: nowrap;
+}
+.sort-button:hover { background: color-mix(in srgb, var(--pd-accent) 10%, transparent); }
+.sort-mark { font-size: 0.95em; opacity: 0.55; }
+th[aria-sort] .sort-mark { opacity: 1; }
+.pager {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px;
+  padding: 14px 0 4px; border-top: 1px solid var(--pd-line);
+}
+.pager-size { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--pd-muted); }
+.pager-size select { min-height: 36px; border-radius: 10px; padding: 0 8px; }
+.pager-status { font-size: 13px; color: var(--pd-muted); font-variant-numeric: tabular-nums; }
+.pager-buttons { display: inline-flex; gap: 8px; }
+.pager-buttons .filter-button:disabled { opacity: 0.45; cursor: not-allowed; }
+.directory-panel[aria-busy='true'] .table-wrap, .directory-panel[aria-busy='true'] .employee-grid { opacity: 0.6; transition: opacity 0.15s; }
+@media (max-width: 520px) { .pager { justify-content: center; } .pager-status { order: -1; width: 100%; text-align: center; } }
+.panel-foot { flex-wrap: wrap; gap: 4px 16px; height: auto; min-height: 39px; padding-block: 8px; }
+.panel-foot > span:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }

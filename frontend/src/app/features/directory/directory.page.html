@@ -9,11 +9,11 @@
 
 <app-summary-cards />
 
-<section class="directory-panel" aria-labelledby="directory-heading" [attr.aria-busy]="store.state() === 'loading'">
+<section class="directory-panel" aria-labelledby="directory-heading" [attr.aria-busy]="store.state() === 'loading' || store.pageLoading()">
   <div class="panel-head">
     <div>
       <p class="eyebrow">{{ i18n.t('directory.yourPeople') }}</p>
-      <h2 id="directory-heading">{{ i18n.t('directory.all') }} <span class="count">{{ store.filtered().length }}</span></h2>
+      <h2 id="directory-heading">{{ i18n.t('directory.all') }} <span class="count">{{ store.totalItems() }}</span></h2>
     </div>
     <div class="view-toggle" role="group" [attr.aria-label]="i18n.t('directory.layout')">
       <button class="view-button" type="button" [class.chosen]="ui.layout() === 'table'" [attr.aria-pressed]="ui.layout() === 'table'"
@@ -40,6 +40,16 @@
         }
       </select>
     </label>
+    <label class="department-filter">
+      <span class="filter-label">{{ i18n.t('directory.sort') }}</span>
+      <select (change)="chooseSort($event)">
+        @for (column of sortColumns; track column) {
+          @for (direction of directions; track direction) {
+            <option [value]="column + ':' + direction" [selected]="column === store.sort() && direction === store.direction()">{{ sortLabel(column, direction) }}</option>
+          }
+        }
+      </select>
+    </label>
     <button class="filter-button" type="button" (click)="store.load()"><span aria-hidden="true">↻</span> {{ i18n.t('directory.refresh') }}</button>
   </div>
 
@@ -54,21 +64,21 @@
       <p role="alert">{{ i18n.t('directory.err.load') }}</p>
       <button class="button secondary" type="button" (click)="store.load()">{{ i18n.t('directory.retry') }}</button>
     </div>
-  } @else if (store.state() === 'loading' && !store.employees().length) {
+  } @else if (store.state() === 'loading' && !store.items().length) {
     <p class="sr-only" role="status">{{ i18n.t('directory.loading') }}</p>
     <ul class="skeleton" aria-hidden="true">
       @for (row of [1, 2, 3, 4, 5]; track row) {
         <li><i></i><i></i><i></i><i></i></li>
       }
     </ul>
-  } @else if (!store.filtered().length && (store.query() || store.department())) {
+  } @else if (!store.items().length && (store.query() || store.department())) {
     <div class="empty">
       <span aria-hidden="true">⌕</span>
       <h3>{{ i18n.t('directory.noMatch') }}</h3>
       <p>{{ i18n.t('directory.noMatchText') }}</p>
       <button class="button secondary" type="button" (click)="clearFilters()">{{ i18n.t('directory.clearFilters') }}</button>
     </div>
-  } @else if (!store.filtered().length) {
+  } @else if (!store.items().length) {
     <div class="empty">
       <span aria-hidden="true">⌕</span>
       <h3>{{ i18n.t('directory.empty') }}</h3>
@@ -81,16 +91,20 @@
         <caption class="sr-only">{{ i18n.t('directory.all') }}</caption>
         <thead>
           <tr>
-            <th scope="col">{{ i18n.t('directory.col.employee') }}</th>
-            <th scope="col">{{ i18n.t('directory.col.department') }}</th>
-            <th scope="col">{{ i18n.t('directory.col.jobTitle') }}</th>
-            <th scope="col">{{ i18n.t('directory.col.email') }}</th>
+            @for (column of sortColumns; track column) {
+              <th scope="col" [attr.aria-sort]="ariaSort(column)">
+                <button type="button" class="sort-button" (click)="store.sortBy(column)">
+                  {{ i18n.t(columnLabels[column]) }}
+                  <span class="sort-mark" aria-hidden="true">{{ ariaSort(column) === 'descending' ? '↓' : ariaSort(column) ? '↑' : '↕' }}</span>
+                </button>
+              </th>
+            }
             <th scope="col" class="align-right">{{ i18n.t('directory.col.salary') }}</th>
             <th scope="col"><span class="sr-only">{{ i18n.t('directory.col.actions') }}</span></th>
           </tr>
         </thead>
         <tbody>
-          @for (employee of store.filtered(); track employee.id) {
+          @for (employee of store.items(); track employee.id) {
             <tr>
               <th scope="row">
                 <div class="person">
@@ -123,7 +137,7 @@
     </div>
   } @else {
     <ul class="employee-grid">
-      @for (employee of store.filtered(); track employee.id) {
+      @for (employee of store.items(); track employee.id) {
         <li class="employee-card">
           <div class="employee-card-head">
             <span [class]="'person-avatar color-' + avatarColor(employee)" aria-hidden="true">{{ initials(employee) }}</span>
@@ -151,8 +165,34 @@
     </ul>
   }
 
+  @if (store.totalPages() > 1 || store.totalItems() > pageSizes[0]) {
+    <nav class="pager" [attr.aria-label]="i18n.t('directory.pager')">
+      <label class="pager-size">
+        <span>{{ i18n.t('directory.perPage') }}</span>
+        <select (change)="choosePageSize($event)">
+          @for (size of pageSizes; track size) {
+            <option [value]="size" [selected]="size === store.pageSize()">{{ size }}</option>
+          }
+        </select>
+      </label>
+      <span class="pager-status" aria-live="polite">{{ i18n.t('directory.pageOf', { page: store.page() + 1, pages: store.totalPages() }) }}</span>
+      <div class="pager-buttons">
+        <button type="button" class="filter-button" [disabled]="store.page() === 0" (click)="store.goTo(store.page() - 1)">
+          <span aria-hidden="true">‹</span> {{ i18n.t('directory.prev') }}
+        </button>
+        <button type="button" class="filter-button" [disabled]="store.page() + 1 >= store.totalPages()" (click)="store.goTo(store.page() + 1)">
+          {{ i18n.t('directory.next') }} <span aria-hidden="true">›</span>
+        </button>
+      </div>
+    </nav>
+  }
+
   <div class="panel-foot">
-    <span>{{ i18n.plural('directory.showing', store.filtered().length) }}</span>
+    @if (store.totalPages() > 1) {
+      <span>{{ i18n.t('directory.range', { from: store.range().from, to: store.range().to, total: store.range().total }) }}</span>
+    } @else {
+      <span>{{ i18n.plural('directory.showing', store.items().length) }}</span>
+    }
     <span>{{ i18n.t('directory.privacy') }}</span>
   </div>
 </section>

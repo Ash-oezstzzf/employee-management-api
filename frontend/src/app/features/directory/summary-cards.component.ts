@@ -13,7 +13,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
     <section class="summary-grid" [attr.aria-label]="i18n.t(label())">
       <article class="summary">
         <h2 class="summary-label">{{ i18n.t('summary.employees') }} <span class="summary-glyph" aria-hidden="true">◉</span></h2>
-        <strong>{{ store.employees().length }}</strong><small>{{ i18n.t(employeesNote()) }}</small>
+        <strong>{{ store.totalEmployees() }}</strong><small>{{ i18n.t(employeesNote()) }}</small>
       </article>
       <article class="summary">
         <h2 class="summary-label">{{ i18n.t('summary.departments') }} <span class="summary-glyph green" aria-hidden="true">▦</span></h2>

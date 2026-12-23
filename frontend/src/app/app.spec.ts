@@ -1,4 +1,4 @@
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,6 +14,9 @@ const employees: Employee[] = [
   { id: 'a-1', firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.test', department: 'Engineering', jobTitle: 'Engineer', salary: 90000, salaryHidden: false, canEdit: true },
   { id: 'b-2', firstName: 'Grace', lastName: 'Hopper', email: 'grace@example.test', department: 'Research', jobTitle: 'Scientist', salary: null, salaryHidden: true, canEdit: false }
 ];
+
+/** What the fake server holds; tests change it to add or delete records. */
+let directory: Employee[] = [];
 
 let appRef: ApplicationRef;
 let http: HttpTestingController;
@@ -34,12 +37,52 @@ async function start(path: string, signedIn: boolean): Promise<void> {
   await stable();
 }
 
-/** Starts signed in and answers the directory request. */
+/** Starts signed in and answers the directory requests. */
 async function startSignedIn(path = '/directory'): Promise<void> {
   await start(path, true);
-  http.expectOne('/api/employees').flush(employees);
+  answerDirectory();
   await stable();
 }
+
+/**
+ * Answers every open summary and page request the way the server does: search, department filter, name order and
+ * paging over `directory`, and an average of the salaries the user may see. Returns the requests it answered.
+ */
+function answerDirectory(): TestRequest[] {
+  const answered: TestRequest[] = [];
+  for (const request of http.match('/api/employees/summary')) {
+    const counts = new Map<string, number>();
+    directory.forEach(e => counts.set(e.department, (counts.get(e.department) ?? 0) + 1));
+    const salaries = directory.map(e => e.salary).filter((salary): salary is number => salary !== null);
+    request.flush({
+      totalEmployees: directory.length,
+      departments: [...counts].sort(([a], [b]) => a.localeCompare(b)).map(([name, count]) => ({ name, count })),
+      averageSalary: salaries.length ? salaries.reduce((sum, value) => sum + value, 0) / salaries.length : null
+    });
+    answered.push(request);
+  }
+  for (const request of http.match(r => r.url === '/api/employees/page')) {
+    const params = request.request.params;
+    const query = (params.get('q') ?? '').toLowerCase();
+    const department = (params.get('department') ?? '').toLowerCase();
+    const size = Number(params.get('size'));
+    const pageNumber = Number(params.get('page'));
+    const matches = directory
+      .filter(e => (!department || e.department.toLowerCase() === department)
+        && (!query || [`${e.firstName} ${e.lastName}`, e.email, e.jobTitle].some(t => t.toLowerCase().includes(query))))
+      .sort((a, b) => a.lastName.localeCompare(b.lastName));
+    if (params.get('direction') === 'desc') matches.reverse();
+    request.flush({
+      items: matches.slice(pageNumber * size, pageNumber * size + size), page: pageNumber, size,
+      totalItems: matches.length, totalPages: Math.ceil(matches.length / size)
+    });
+    answered.push(request);
+  }
+  return answered;
+}
+
+/** Longer than the search box's pause before it asks the server. */
+const afterTyping = () => new Promise(resolve => setTimeout(resolve, 300));
 
 /** Waits for lazy routes, deferred blocks, pending promises and the next render. */
 async function stable(): Promise<void> {
@@ -68,7 +111,10 @@ function type(selector: string, value: string): void {
 }
 
 describe('PeopleDesk app', () => {
-  beforeEach(() => localStorage.setItem('peopledesk-lang', 'en'));
+  beforeEach(() => {
+    localStorage.setItem('peopledesk-lang', 'en');
+    directory = [...employees];
+  });
 
   afterEach(() => {
     // The sign-in page asks once which options the server has on; tests that do not care answer "none".
@@ -135,7 +181,7 @@ describe('PeopleDesk app', () => {
     expect(reset.request.body).toEqual({ email: 'ada@example.test', code: '123456', password: 'a-brand-new-passphrase' });
     reset.flush(session);
     await stable();
-    http.expectOne('/api/employees').flush(employees);
+    answerDirectory();
     await stable();
     expect(location.pathname).toBe('/directory');
   });
@@ -200,9 +246,9 @@ describe('PeopleDesk app', () => {
     register.flush(session, { status: 201, statusText: 'Created' });
     await stable();
 
-    const list = http.expectOne('/api/employees');
-    expect(list.request.headers.has('Authorization')).toBe(false);
-    list.flush(employees);
+    const answered = answerDirectory();
+    expect(answered).toHaveLength(2);
+    expect(answered.some(request => request.request.headers.has('Authorization'))).toBe(false);
     await stable();
     expect(location.pathname).toBe('/directory');
     expect(text()).toContain('Ada Lovelace');
@@ -260,22 +306,61 @@ describe('PeopleDesk app', () => {
     expect($$('.summary')[2].textContent).toContain('90,000');
   });
 
-  it('filters by search text and department in the browser', async () => {
+  it('searches and filters by department on the server, one request per pause in typing', async () => {
     await startSignedIn();
+    type('.search input', 's');
+    type('.search input', 'sci');
     type('.search input', 'scien');
+    await afterTyping();
+    const [search] = answerDirectory();
+    expect(search.request.params.get('q')).toBe('scien');
     await stable();
     expect($$('tbody tr').length).toBe(1);
     expect(text()).toContain('Grace Hopper');
     type('.search input', '');
+    await afterTyping();
+    answerDirectory();
     const select = $<HTMLSelectElement>('.department-filter select')!;
     select.value = 'Engineering';
     select.dispatchEvent(new Event('change'));
+    const [filter] = answerDirectory();
+    expect(filter.request.params.get('department')).toBe('Engineering');
+    expect(filter.request.params.has('q')).toBe(false);
     await stable();
     expect($$('tbody tr').map(row => row.textContent)).toEqual([expect.stringContaining('Ada')]);
-    http.expectNone('/api/employees');
   });
 
-  it('adds an employee through the typed form and lists it in name order', async () => {
+  it('pages through a large directory and sorts by a column header', async () => {
+    directory = Array.from({ length: 30 }, (_, i) => ({
+      ...employees[0], id: `p-${i}`, lastName: `Person${String(i).padStart(2, '0')}`, email: `p${i}@example.test`
+    }));
+    await startSignedIn();
+    expect($$('tbody tr').length).toBe(25);
+    expect(text()).toContain('Page 1 of 2');
+    expect(text()).toContain('1–25 of 30');
+    expect(button('‹ Previous page').disabled).toBe(true);
+
+    button('Next page ›').click();
+    const [next] = answerDirectory();
+    expect(next.request.params.get('page')).toBe('1');
+    await stable();
+    expect($$('tbody th b').map(cell => cell.textContent?.trim())).toEqual(
+      ['Person25', 'Person26', 'Person27', 'Person28', 'Person29'].map(last => `Ada ${last}`));
+    expect(text()).toContain('26–30 of 30');
+    expect(button('Next page ›').disabled).toBe(true);
+
+    const nameHeader = $$('thead th')[0];
+    expect(nameHeader.getAttribute('aria-sort')).toBe('ascending');
+    nameHeader.querySelector('button')!.click();
+    const [sorted] = answerDirectory();
+    expect(sorted.request.params.get('direction')).toBe('desc');
+    expect(sorted.request.params.get('page')).toBe('0');
+    await stable();
+    expect(nameHeader.getAttribute('aria-sort')).toBe('descending');
+    expect($('tbody th b')?.textContent?.trim()).toBe('Ada Person29');
+  });
+
+  it('adds an employee through the typed form and shows it first', async () => {
     await startSignedIn();
     button('＋ Add employee').click();
     await stable();
@@ -303,10 +388,16 @@ describe('PeopleDesk app', () => {
 
     const create = http.expectOne(request => request.method === 'POST' && request.url === '/api/employees');
     expect(create.request.body).toEqual({ firstName: 'Alan', lastName: 'Turing', email: 'alan@example.test', department: 'Research', jobTitle: 'Mathematician', salary: 75000 });
-    create.flush({ ...create.request.body, id: 'c-3', salaryHidden: false, canEdit: true }, { status: 201, statusText: 'Created' });
+    const created = { ...create.request.body, id: 'c-3', salaryHidden: false, canEdit: true };
+    create.flush(created, { status: 201, statusText: 'Created' });
+    directory.push(created);
+    await stable();
+    expect(answerDirectory()).toHaveLength(2);
     await stable();
     expect($('[role=dialog]')).toBeNull();
-    expect($$('tbody th b').map(cell => cell.textContent?.trim())).toEqual(['Grace Hopper', 'Ada Lovelace', 'Alan Turing']);
+    // Shown first even though it sorts last, so the person sees the record they just added.
+    expect($$('tbody th b').map(cell => cell.textContent?.trim())).toEqual(['Alan Turing', 'Grace Hopper', 'Ada Lovelace']);
+    expect($$('.summary')[0].textContent).toContain('3');
     expect($('.toast')?.textContent).toContain('Employee added to the directory.');
   });
 
@@ -340,6 +431,9 @@ describe('PeopleDesk app', () => {
     $<HTMLButtonElement>('.button.danger')!.click();
     await stable();
     http.expectOne('/api/employees/a-1').flush(null, { status: 204, statusText: 'No Content' });
+    directory = directory.filter(e => e.id !== 'a-1');
+    await stable();
+    answerDirectory();
     await stable();
     expect($('tbody')?.textContent).not.toContain('Ada Lovelace');
     expect($('.toast')?.textContent).toContain('Ada Lovelace was removed.');
@@ -349,6 +443,7 @@ describe('PeopleDesk app', () => {
     await startSignedIn('/departments');
     expect(document.title).toBe('Departments | PeopleDesk');
     $$('.department-card').find(card => card.textContent?.includes('Research'))!.click();
+    answerDirectory();
     await stable();
     expect(location.pathname).toBe('/directory');
     expect($<HTMLSelectElement>('.department-filter select')!.value).toBe('Research');
@@ -409,7 +504,8 @@ describe('PeopleDesk app', () => {
 
   it('signs the user out and explains why when the session expires', async () => {
     await start('/directory', true);
-    http.expectOne('/api/employees').flush({}, { status: 401, statusText: 'Unauthorized' });
+    http.match(request => request.url.startsWith('/api/employees')).forEach(request =>
+      request.flush({}, { status: 401, statusText: 'Unauthorized' }));
     await stable();
     expect(location.pathname).toBe('/login');
     expect($('.notice')?.textContent).toContain('Your session expired');

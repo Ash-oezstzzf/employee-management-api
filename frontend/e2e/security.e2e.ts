@@ -1,4 +1,4 @@
-import { SESSION_COOKIE, addEmployee, expect, openDirectory, test, uniqueName } from './fixtures';
+import { SESSION_COOKIE, addEmployee, expect, findInDirectory, openDirectory, test, uniqueName } from './fixtures';
 
 const withSession = (value: string) => ({ headers: { Cookie: `${SESSION_COOKIE}=${value}` } });
 
@@ -61,6 +61,7 @@ test.describe('Security', () => {
     await openDirectory(page);
     await addEmployee(page, { firstName: payload, lastName });
     await page.reload();
+    await findInDirectory(page, lastName);
     await expect(page.getByRole('rowheader', { name: new RegExp(lastName) })).toContainText(payload);
     expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
     await expect(page.locator('tbody img')).toHaveCount(0);
